@@ -1,0 +1,11 @@
+{
+  "name": "yuki-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A winter-night anime themed planner with login and cloud sync, built for Vercel.",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "hash": "node scripts/hash.js"
+  },
+  "engines": { "node": ">=18" }
+}
