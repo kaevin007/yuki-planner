@@ -35,17 +35,18 @@ function norm(d) {
 }
 
 var ITEMS = [
-  { id: 'snow', name: 'Snow Crystal', how: 'Common drop from low-priority tasks' },
-  { id: 'frost', name: 'Frost Gem', how: 'Drops from low and normal tasks' },
-  { id: 'moon', name: 'Moon Shard', how: 'Drops from normal and high tasks' },
-  { id: 'star', name: 'Star Fragment', how: 'Drops from normal and high tasks' },
-  { id: 'aurora', name: 'Aurora Pearl', how: 'Rare drop from high-priority tasks' },
-  { id: 'sakura', name: 'Sakura Charm', how: 'Very rare drop from high-priority tasks' }
+  { id: 'coal', name: 'Coal', how: 'Drops from low priority tasks' },
+  { id: 'redstone', name: 'Redstone', how: 'Drops from low and normal tasks' },
+  { id: 'iron', name: 'Iron', how: 'Drops from normal tasks' },
+  { id: 'lapis', name: 'Lapis', how: 'Drops from normal and high tasks' },
+  { id: 'gold', name: 'Gold', how: 'Drops from high priority tasks' },
+  { id: 'diamond', name: 'Diamond', how: 'Rare drop from high priority tasks' },
+  { id: 'emerald', name: 'Emerald', how: 'Very rare drop from high priority tasks' }
 ];
 var TABLE = [
-  [['snow', .7], ['frost', .2], ['moon', .1]],
-  [['snow', .2], ['frost', .4], ['moon', .25], ['star', .15]],
-  [['frost', .15], ['moon', .25], ['star', .3], ['aurora', .2], ['sakura', .1]]
+  [['coal', .7], ['redstone', .2], ['iron', .1]],
+  [['coal', .2], ['iron', .45], ['redstone', .2], ['lapis', .15]],
+  [['iron', .2], ['gold', .35], ['lapis', .15], ['diamond', .22], ['emerald', .08]]
 ];
 function hsh(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function dropFor(id, pri, k) { var r = hsh(id + '|' + k), tb = TABLE[pri] || TABLE[1], a = 0; for (var i = 0; i < tb.length; i++) { a += tb[i][1]; if (r < a) return tb[i][0]; } return tb[tb.length - 1][0]; }
@@ -131,24 +132,23 @@ function stats() {
 
 /* pixel item icons */
 var SHAPE = {
-  flake: ['.....hh.....','.b...hh...b.','..b..hh..b..','...b.hh.b...','....bhhb....','bbhhhhhhhhbb','bbhhhhhhhhbb','....bhhb....','...b.hh.b...','..b..hh..b..','.b...hh...b.','.....hh.....'],
+  ingot: ['............','............','..hhhhhhhh..','.hbbbbbbbbd.','.hbbbbbbbbd.','.hbbbbbbbbd.','.hbbbbbbbbd.','..dddddddd..','............','............','............','............'],
   gem: ['............','....hhhh....','..hhbbbbdd..','.hbbbbbbbbd.','.hbbbbbbbbd.','..bbbbbbbd..','...bbbbbd...','....bbbd....','.....bd.....','............','............','............'],
-  crescent: ['....bbbb....','..bbbhh.....','.bbhh.......','.bbh........','bbh.........','bbh.........','bbh.........','.bbh........','.bbbh.......','..bbbdd.....','....dddd....','............'],
-  star: ['.....bb.....','.....bb.....','....bhhb....','bbbbbhhbbbbb','.bbbhhhhbbb.','..bbhhhhbb..','...bhhhhb...','...bhbbhb...','..bbb..bbb..','..bb....bb..','.b........b.','............'],
-  orb: ['............','....bbbb....','..bbhhhbbb..','.bhhhbbbbbd.','.bhhbbbbbbd.','.bhbbbbbbbd.','.bbbbbbbbdd.','.bbbbbbbddd.','..bbbbdddd..','....dddd....','............','............'],
-  petal: ['............','..bb....bb..','.bhhb..bhhb.','.bhhbbbbhhb.','..bbbhhbbb..','...bhhhhb...','..bbhhhhbb..','.bhhbbbbhhb.','.bhhb..bhhb.','..bb....bb..','............','............']
+  lump: ['............','............','...dddd.....','..dbbbbd....','.dbbhbbbbd..','.dbbbbbbbbd.','.dbbbbbbbbd.','..dbbbbbbd..','...dddddd...','............','............','............'],
+  dust: ['............','............','....h.......','...hbb..h...','..hbbbb.bb..','.hbbbbbbbbd.','.bbbbbbbbbd.','..dddddddd..','............','............','............','............']
 };
-var KIND = { snow: 'flake', frost: 'gem', moon: 'crescent', star: 'star', aurora: 'orb', sakura: 'petal' };
+var KIND = { iron: 'ingot', gold: 'ingot', coal: 'lump', lapis: 'lump', redstone: 'dust', diamond: 'gem', emerald: 'gem' };
 var PAL = {
-  snow: { h: '#ffffff', b: '#cfe6ff', d: '#8fb4e6' }, frost: { h: '#e0fbff', b: '#6fd8ff', d: '#2c8fd0' },
-  moon: { h: '#f4eeff', b: '#c3b4ff', d: '#7d68d8' }, star: { h: '#fff7c2', b: '#ffd86a', d: '#d99a1e' },
-  aurora: { h: '#d9fff3', b: '#6ff0c8', d: '#2a9fd0' }, sakura: { h: '#ffe6f0', b: '#ff9ec8', d: '#d9608f' }
+  iron: { h: '#f4f4f6', b: '#d1d1d6', d: '#85858c' }, gold: { h: '#fff3a6', b: '#ffd23f', d: '#b8860b' },
+  coal: { h: '#5a5a60', b: '#2c2c30', d: '#131315' }, redstone: { h: '#ff9090', b: '#e02424', d: '#8a1010' },
+  lapis: { h: '#86abff', b: '#2f5de0', d: '#1a2f8a' }, diamond: { h: '#dcffff', b: '#4fe5e5', d: '#1a9a9a' },
+  emerald: { h: '#bcffcb', b: '#2fd466', d: '#12823a' }
 };
 var ICO = {};
 function icon(id) {
   if (ICO[id]) return ICO[id];
   var c = document.createElement('canvas'); c.width = 12; c.height = 12;
-  var x = c.getContext('2d'), sh = SHAPE[KIND[id] || 'gem'], pl = PAL[id] || PAL.snow;
+  var x = c.getContext('2d'), sh = SHAPE[KIND[id] || 'gem'], pl = PAL[id] || PAL.iron;
   for (var y = 0; y < 12; y++) for (var i = 0; i < 12; i++) { var ch = sh[y][i]; if (ch !== '.' && pl[ch]) { x.fillStyle = pl[ch]; x.fillRect(i, y, 1, 1); } }
   ICO[id] = c.toDataURL(); return ICO[id];
 }
@@ -246,57 +246,46 @@ $('undo').onclick = undo;
 /* =====================================================================
    Snow, aurora and drifts (background)
    ===================================================================== */
-var snowOn = true;
-try { var ui0 = JSON.parse(localStorage.getItem('yuki.ui') || '{}'); if (ui0.snow === false) snowOn = false; } catch (e) {}
-(function () {
-  var cv = $('snow'), g = cv.getContext('2d'), W = 0, H = 0, flakes = [], stars = [], spark = [], pile = .55, t0 = 0, dpr = 1;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var sp = document.createElement('canvas'); sp.width = sp.height = 32;
-  (function () { var x = sp.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(236,245,255,.85)'); gr.addColorStop(1, 'rgba(220,235,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); })();
-  var L = [
-    { b: 46, a: [10, 5], f: [.006, .017], sp: .00007, c0: 'rgba(150,176,235,.55)', c1: 'rgba(105,135,212,.55)' },
-    { b: 30, a: [12, 6], f: [.0045, .013], sp: -.00005, c0: 'rgba(206,224,255,.82)', c1: 'rgba(150,178,235,.82)' },
-    { b: 16, a: [9, 4], f: [.0075, .021], sp: .00009, c0: '#f4f8ff', c1: '#bfd2fb' }
-  ];
-  function rnd(a, b) { return a + Math.random() * (b - a); }
-  function size() {
-    dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.min(170, Math.round(W * H / 11000)) * (reduce ? .4 : 1); flakes = [];
-    for (var i = 0; i < n; i++) flakes.push(mk(true));
-    stars = []; for (i = 0; i < 90; i++) stars.push({ x: Math.random(), y: Math.random() * .62, p: Math.random() * 6.28, c: Math.random() < .2 ? '255,200,230' : '215,230,255' });
-    spark = []; for (i = 0; i < 34; i++) spark.push({ x: Math.random(), p: Math.random() * 6.28 });
-  }
-  function mk(init) { var r = .8 + Math.pow(Math.random(), 2.2) * 3; return { x: Math.random() * W, y: init ? Math.random() * H : -10, r: r, vy: 12 + r * 13, sw: rnd(6, 22), ph: Math.random() * 6.28, a: .3 + .55 * (r / 3.8) }; }
-  function hAt(i, x, t, m) { var l = L[i]; return (l.b + l.a[0] * Math.sin(x * l.f[0] + t * l.sp) + l.a[1] * Math.sin(x * l.f[1] - t * l.sp * 1.7)) * m; }
-  function drift(i, t, m) {
-    var l = L[i], top = H - (l.b + l.a[0] + l.a[1]) * m, gr = g.createLinearGradient(0, top, 0, H);
-    gr.addColorStop(0, l.c0); gr.addColorStop(1, l.c1); g.fillStyle = gr; g.beginPath(); g.moveTo(0, H);
-    for (var x = 0; x <= W + 8; x += 8) g.lineTo(x, H - hAt(i, x, t, m));
-    g.lineTo(W + 8, H); g.closePath(); g.fill();
-  }
-  function frame(ts) {
-    requestAnimationFrame(frame);
-    if (document.hidden) { t0 = ts; return; }
-    var dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts;
-    g.clearRect(0, 0, W, H);
-    for (var i = 0; i < stars.length; i++) { var s = stars[i], a = .25 + .55 * (.5 + .5 * Math.sin(ts / 900 + s.p)); g.fillStyle = 'rgba(' + s.c + ',' + a + ')'; g.fillRect(Math.round(s.x * W), Math.round(s.y * H), 1.6, 1.6); }
-    if (!snowOn) return;
-    pile = Math.min(1, pile + dt / 200); var m = .55 + .45 * pile, wind = Math.sin(ts / 7000) * 16 + Math.sin(ts / 2300) * 6;
-    for (i = 0; i < flakes.length; i++) {
-      var f = flakes[i]; f.y += f.vy * dt; f.x += (wind * (.4 + f.r / 4) + Math.sin(ts / 1100 + f.ph) * f.sw * .35) * dt;
-      if (f.y > H - hAt(0, f.x, ts, m) + 6 || f.x > W + 20 || f.x < -20) { var nf = mk(false); if (Math.random() < .35) nf.x = Math.random() * W; flakes[i] = nf; continue; }
-      var d = f.r * 4; g.globalAlpha = f.a; g.drawImage(sp, f.x - d / 2, f.y - d / 2, d, d);
+var weather = 'snow';
+try { var w0 = localStorage.getItem('yuki.weather'); if (w0 === 'none' || w0 === 'snow' || w0 === 'rain') weather = w0; } catch (e) {}
+var fxc = $('fx'), fxg = fxc.getContext('2d'), fxW = 0, fxH = 0, fxT = 0;
+var FX = { snow: { a: 0, t: 0, P: [], n: 110 }, rain: { a: 0, t: 0, P: [], n: 170 } };
+function fxR(a, b) { return a + Math.random() * (b - a); }
+function fxSize() { var d = Math.min(2, window.devicePixelRatio || 1); fxW = innerWidth; fxH = innerHeight; fxc.width = fxW * d; fxc.height = fxH * d; fxg.setTransform(d, 0, 0, d, 0, 0); }
+function fxSpawn(k, init) {
+  if (k === 'snow') return { x: Math.random() * fxW, y: init ? Math.random() * fxH : -10, s: 3 + Math.floor(Math.random() * 3) * 2, v: .5 + Math.random() * 1.2, d: Math.random() * 6.28, a: .5 + Math.random() * .5 };
+  return { x: Math.random() * fxW, y: init ? Math.random() * fxH : -20, s: 2, l: 10 + Math.random() * 10, v: 9 + Math.random() * 7, a: .3 + Math.random() * .4 };
+}
+function setWeather(w) {
+  weather = w; try { localStorage.setItem('yuki.weather', w); } catch (e) {}
+  ['snow', 'rain'].forEach(function (k) { var l = FX[k]; l.t = (k === w) ? 1 : 0; if (l.t && !l.P.length) for (var i = 0; i < l.n; i++) l.P.push(fxSpawn(k, true)); });
+  Array.prototype.forEach.call(document.querySelectorAll('#wx [data-w]'), function (b) { b.classList.toggle('on', b.dataset.w === w); });
+}
+function fxTick(ts) {
+  requestAnimationFrame(fxTick);
+  if (document.hidden) { fxT = ts; return; }
+  var dts = Math.min(.1, (ts - fxT) / 1000 || .016); fxT = ts; var f = dts * 60;
+  fxg.clearRect(0, 0, fxW, fxH);
+  ['snow', 'rain'].forEach(function (k) {
+    var l = FX[k]; l.a += (l.t - l.a) * Math.min(1, dts * 1.6);
+    if (l.a < .01 && !l.t) { l.P = []; l.a = 0; return; }
+    fxg.globalAlpha = l.a;
+    for (var i = 0; i < l.P.length; i++) {
+      var p = l.P[i];
+      if (k === 'snow') {
+        p.d += .02 * f; p.x += Math.sin(p.d) * .5 * f; p.y += p.v * f;
+        fxg.shadowColor = 'rgba(255,238,218,.9)'; fxg.shadowBlur = 8; fxg.fillStyle = 'rgba(255,238,218,' + p.a + ')'; fxg.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+      } else {
+        p.y += p.v * f; p.x -= 1.2 * f;
+        fxg.shadowColor = 'rgba(150,190,230,.8)'; fxg.shadowBlur = 6; fxg.fillStyle = 'rgba(150,190,230,' + p.a + ')'; fxg.fillRect(Math.round(p.x), Math.round(p.y), p.s, Math.round(p.l));
+      }
+      if ((p.y > fxH + 20 || p.x < -10) && l.t) l.P[i] = fxSpawn(k, false);
     }
-    g.globalAlpha = 1;
-    drift(0, ts, m); drift(1, ts, m); drift(2, ts, m);
-    for (i = 0; i < spark.length; i++) { var k = spark[i], x = k.x * W, tw = Math.sin(ts / 500 + k.p); if (tw > .55) { g.fillStyle = 'rgba(255,255,255,' + ((tw - .55) * 2) + ')'; g.fillRect(Math.round(x), Math.round(H - hAt(2, x, ts, m) - 2), 2, 2); } }
-  }
-  addEventListener('resize', size); size(); requestAnimationFrame(frame);
-})();
-function applySnow() { $('snowBtn').textContent = snowOn ? 'Snow on' : 'Snow off'; try { localStorage.setItem('yuki.ui', JSON.stringify({ snow: snowOn })); } catch (e) {} }
-$('snowBtn').onclick = function () { snowOn = !snowOn; applySnow(); };
-applySnow();
+  });
+  fxg.globalAlpha = 1; fxg.shadowBlur = 0;
+}
+$('wx').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'); if (b) setWeather(b.dataset.w); });
+addEventListener('resize', fxSize); fxSize(); setWeather(weather); requestAnimationFrame(fxTick);
 
 /* =====================================================================
    Toasts, popover
@@ -450,9 +439,9 @@ function questHTML() {
   for (var m = 0; m < 12; m++) { var wk = Math.floor((off + Math.round((new Date(qy, m, 1) - jan) / 86400000)) / 7); mons += '<span style="grid-column:' + (wk + 1) + '">' + MONTHS[m].slice(0, 3) + '</span>'; }
   h += '<div class="qh">Activity</div><div class="heatw"><div class="heatin"><div class="hmon" style="grid-template-columns:repeat(' + weeks + ',1fr)">' + mons + '</div><div class="hday"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div><div class="heat" style="grid-template-columns:repeat(' + weeks + ',1fr)">' + cells + '</div></div></div>';
   h += '<div class="legend">Less <i class="hc"></i><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i> More</div>';
-  h += '<div class="qh">Collection</div><div class="chest">';
+  h += '<div class="qh">Chest</div><div class="chest">';
   ITEMS.forEach(function (it) { var n = st.inv[it.id] || 0; h += '<div class="slot' + (n ? '' : ' empty') + '" title="' + it.name + ' · ' + it.how + '"><img class="ic" src="' + icon(it.id) + '" alt="">' + (n ? '<b>' + n + '</b>' : '') + '</div>'; });
-  h += '</div><div class="qh">Recent finds</div>';
+  h += '</div><div class="qh">Recent loot</div>';
   if (!st.log.length) h += '<p class="none">Finish a task to find your first item.</p>';
   st.log.slice(0, 8).forEach(function (l) { h += '<div class="loot"><img class="ic" src="' + icon(l.item) + '" alt=""><span>' + itemName(l.item) + ' · ' + esc(l.title) + '</span><small>' + sd(l.k) + '</small></div>'; });
   h += '<div class="qh">Backup</div><div class="bk"><textarea class="fld" id="bk" rows="3" placeholder="Your backup appears here. Paste one here to restore."></textarea><div class="qb"><button class="btn" id="bkShow">Show backup</button><button class="btn" id="bkLoad">Restore</button></div></div>';

@@ -3,20 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yuki Planner</title>
-<meta name="theme-color" content="#0f1a3d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2311204f'/%3E%3Cg stroke='%23bfe3ff' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M16 5v22M6.5 10.5l19 11M25.5 10.5l-19 11'/%3E%3C/g%3E%3C/svg%3E">
+<title>Blockdays</title>
+<meta name="theme-color" content="#110b07">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23120c08'/%3E%3Crect x='1' y='1' width='6' height='6' fill='%23ff9a3c'/%3E%3Crect x='1' y='1' width='6' height='1' fill='%23ffe0a8'/%3E%3Crect x='1' y='6' width='6' height='1' fill='%23c4560c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="booting">
-<div class="aurora"><i></i><i></i><i></i></div>
-<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
 
 <section id="login" class="card login" hidden>
-  <h1>Yuki<span>Planner</span></h1>
+  <h1>Blockdays</h1>
   <p class="sub">Sign in to open your calendar.</p>
   <form id="loginForm" autocomplete="on">
     <label>Username<input class="fld" id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -28,11 +27,11 @@
 
 <div id="app" hidden>
   <div class="bar">
-    <div class="brand">Yuki<span>Planner</span></div>
+    <div class="brand">Blockdays</div>
     <div class="barr">
       <span id="sync" class="sync">Saved</span>
       <button class="btn ghost" id="undo" title="Undo (Ctrl+Z)">Undo</button>
-      <button class="btn ghost" id="snowBtn">Snow</button>
+      <span class="wx" id="wx"><button class="btn" data-w="none">Clear</button><button class="btn" data-w="snow">Snow</button><button class="btn" data-w="rain">Rain</button></span>
       <button class="btn ghost" id="logout">Sign out</button>
     </div>
   </div>
