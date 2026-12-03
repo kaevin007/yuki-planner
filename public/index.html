@@ -28,10 +28,12 @@
 <div id="app" hidden>
   <div class="bar">
     <div class="brand">Blockdays</div>
+    <div class="search"><input class="fld" id="q" type="text" placeholder="Search tasks…  ( / )" autocomplete="off"><div id="sr" hidden></div></div>
     <div class="barr">
       <span id="sync" class="sync">Saved</span>
       <button class="btn ghost" id="undo" title="Undo (Ctrl+Z)">Undo</button>
       <span class="wx" id="wx"><button class="btn" data-w="none">Clear</button><button class="btn" data-w="snow">Snow</button><button class="btn" data-w="rain">Rain</button></span>
+      <button class="btn ghost" id="settingsBtn">Settings</button>
       <button class="btn ghost" id="logout">Sign out</button>
     </div>
   </div>
@@ -43,6 +45,7 @@
           <button class="btn ghost sq" id="prev" aria-label="Previous">‹</button>
           <button class="btn ghost" id="today">Today</button>
           <button class="btn ghost sq" id="next" aria-label="Next">›</button>
+          <button class="btn ghost" id="panelBtn">Hide panel</button>
         </div>
       </header>
       <div class="tabs" id="tabs">
@@ -52,9 +55,11 @@
     </section>
     <aside class="card side">
       <div class="sh"><div><h2 id="selTitle"></h2><p class="sub" id="selSub"></p></div></div>
+      <div class="cf" id="cf"></div>
       <div id="todo"></div>
       <div class="qa">
-        <input class="fld" type="text" id="inp" placeholder="Add a task…" maxlength="80" autocomplete="off">
+        <input class="fld" type="text" id="inp" placeholder="Add a task… e.g. gym tomorrow 18-19 #health" maxlength="120" autocomplete="off">
+        <div class="qhint" id="qhint"></div>
         <div class="qb"><button class="btn" id="add">Add to list</button><button class="btn ghost" id="sched">Schedule…</button></div>
       </div>
     </aside>
