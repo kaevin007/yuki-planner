@@ -29,4 +29,4 @@ http.createServer(async (req, res) => {
     res.setHeader('Content-Type', types[path.extname(p)] || 'application/octet-stream');
     res.end(buf);
   });
-}).listen(PORT, () => console.log('Yuki Planner running at http://localhost:' + PORT));
+}).listen(PORT, () => console.log('Yuki Craft running at http://localhost:' + PORT));

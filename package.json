@@ -1,11 +1,13 @@
 {
-  "name": "yuki-planner",
+  "name": "yuki-craft",
   "version": "1.0.0",
   "private": true,
-  "description": "A winter-night anime themed planner with login and cloud sync, built for Vercel.",
+  "description": "A winter-night anime themed planner with login, cloud sync and three color themes, built for Vercel.",
   "scripts": {
     "dev": "node dev-server.js",
     "hash": "node scripts/hash.js"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

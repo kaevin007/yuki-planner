@@ -1,7 +1,8 @@
-# Yuki Planner
+# Yuki Craft
 
 A winter-night anime themed planner: month / week / day calendar, to-do list, repeating tasks,
-priorities, deadlines, activity heatmap and a reward collection. Sign in with a username and
+priorities, deadlines, activity heatmap, a reward collection and three color themes
+(Ember orange, Midnight blue, Carbon black). Sign in with a username and
 password, and your data is stored in the cloud so it follows you to every device.
 
 ## Run it on your computer
@@ -42,17 +43,25 @@ Changing `SESSION_SECRET` signs everyone out.
 
 ## How it is protected
 - The password is never stored. Only a salted scrypt hash lives in an environment variable.
+- Only wrong passwords count toward the rate limit (8 per 15 minutes); a correct sign-in resets it.
+- Saves are atomic, so two devices saving at once can never overwrite each other.
 - Login sets a signed, HttpOnly, Secure, SameSite cookie valid for 30 days.
 - All data routes require that cookie. Failed logins are slowed down and rate limited.
 - Strict security headers and a content security policy are set in `vercel.json`.
 
+## Themes and limits
+- Pick a theme with the three swatches in the top bar (or press `C`). It is remembered per device.
+  Colors live in the three `:root[data-theme]` blocks at the top of `public/style.css`.
+- A task name is limited to 80 characters and notes to 500. Change `LIM` near the top of
+  `public/app.js`. The server also enforces looser safety limits in `api/data.js`.
+
 ## Keyboard shortcuts
 `M` month, `W` week, `D` day, `Q` quest, `T` today, `N` new task, left/right arrows to move,
-`Ctrl/Cmd + Z` undo, `Esc` cancel a drag or close a window.
+`C` change theme, `Ctrl/Cmd + Z` undo, `Esc` cancel a drag or close a window.
 
 ## Project layout
 ```
-public/    the website (index.html, style.css, app.js)
+public/    the website (index.html, style.css, app.js, theme.js)
 api/       login, logout, me, data  (Vercel serverless functions)
 lib/       auth (password + cookies), store (Upstash Redis), http helpers
 scripts/   hash.js  (makes a password hash)
