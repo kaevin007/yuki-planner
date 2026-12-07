@@ -15,6 +15,8 @@ function rgbs(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
 function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 var theme = document.documentElement.getAttribute('data-theme') || 'ember';
+var game = document.documentElement.getAttribute('data-game') || 'mc';
+if (!/^(mc|pvz|mario|coc|birds)$/.test(game)) game = 'mc';
 var COLORS = {
   ember: { snow: '255,240,222', rain: '178,200,232' },
   midnight: { snow: '210,226,255', rain: '120,160,235' },
@@ -24,8 +26,10 @@ var COLORS = {
 /* =====================================================================
    Weather
    ===================================================================== */
-var weather = RM ? 'none' : 'snow';
-try { var w0 = localStorage.getItem('yuki.weather'); if (w0 === 'none' || w0 === 'snow' || w0 === 'rain') weather = w0; } catch (e) {}
+var WDEF = { mc: 'snow', pvz: 'none', mario: 'none', coc: 'none', birds: 'none' };   // each world's own default weather
+var weatherPref = null;                                                              // set only when you pick one yourself
+try { var w0 = localStorage.getItem('yuki.weather2'); if (w0 === 'none' || w0 === 'snow' || w0 === 'rain') weatherPref = w0; } catch (e) {}
+var weather = weatherPref || (RM ? 'none' : WDEF[game]);
 
 var fxc = $('fx'), fg = fxc.getContext('2d'), FW = 0, FH = 0;
 var WX = { snow: { a: 0, t: 0 }, rain: { a: 0, t: 0 } };
@@ -82,8 +86,8 @@ function fxSize() {
   if (WX.snow.t) fillSnow(); if (WX.rain.t) fillRain();
 }
 
-function setWeather(w) {
-  weather = w; try { localStorage.setItem('yuki.weather', w); } catch (e) {}
+function setWeather(w, auto) {
+  weather = w; if (!auto) { weatherPref = w; try { localStorage.setItem('yuki.weather2', w); } catch (e) {} }
   WX.snow.t = w === 'snow' ? 1 : 0; WX.rain.t = w === 'rain' ? 1 : 0;
   if (WX.snow.t && !snow.length) fillSnow();
   if (WX.rain.t && !rain[0].length) fillRain();
@@ -359,7 +363,21 @@ function drawScene(t, dt, animate) {
    ===================================================================== */
 var scenePref = null;                                                    // null = follow the theme (off for Carbon)
 try { var sp0 = localStorage.getItem('yuki.scene'); if (sp0 === 'on' || sp0 === 'off') scenePref = sp0; } catch (e) {}
-function sceneEffective() { return scenePref ? scenePref === 'on' : theme !== 'carbon'; }
+function sceneEffective() { return scenePref ? scenePref === 'on' : !(game === 'mc' && theme === 'carbon'); }
+
+// the other worlds live in scenes.js; Minecraft is built in above
+function ext() { return game === 'mc' ? null : (window.YukiScenes && window.YukiScenes[game]) || null; }
+function buildAny() {
+  var o = ext();
+  if (!o) { cv.style.imageRendering = 'pixelated'; buildScene(); return; }
+  var vw = innerWidth || 1280, vh = innerHeight || 720, Hh = o.H, Ww = Math.max(o.px ? 260 : 300, Math.round(Hh * vw / vh));
+  cv.width = Ww; cv.height = Hh; cv.style.imageRendering = o.px ? 'pixelated' : 'auto';
+  o.init(Ww, Hh, theme, sg);
+}
+function drawAny(t, dt, an) {
+  var o = ext(); if (!o) { drawScene(t, dt, an); return; }
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over'; o.frame(sg, t, dt, an);
+}
 
 var vid = null, vState = 0;                                              // 0 not checked, 1 checking, 2 using video, -1 none
 function showCanvas() { cv.style.display = vid ? 'none' : 'block'; }
@@ -380,10 +398,15 @@ function applyScene() {
   document.body.classList.toggle('scene-on', on);
   $('scene').hidden = !on; if (!on) document.body.classList.remove('peek');
   if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-  if (on) { buildScene(); showCanvas(); drawScene(performance.now() / 1000, 0, false); checkVideo(); }
+  if (on) { buildAny(); showCanvas(); drawAny(performance.now() / 1000, 0, false); checkVideo(); }
 }
 function toggleScene() { scenePref = sceneEffective() ? 'off' : 'on'; try { localStorage.setItem('yuki.scene', scenePref); } catch (e) {} applyScene(); }
 function setTheme(t) { if (!COLORS[t]) return; theme = t; mkSprites(); applyScene(); }
+function setGame(g) {
+  if (!WDEF.hasOwnProperty(g)) return; game = g; document.documentElement.setAttribute('data-game', g);
+  if (!weatherPref) setWeather(RM ? 'none' : WDEF[g], true);
+  applyScene();
+}
 
 /* =====================================================================
    One loop for both
@@ -401,15 +424,16 @@ function tick(ts) {
     if (WX.rain.a > 0) rainStep(dt, t, WX.rain.a);
   } else if (!cleared) { fg.clearRect(0, 0, FW, FH); cleared = true; }
   acc += dt;
-  if (acc >= 1 / 30 && !RM && !$('scene').hidden && !vid) { drawScene(t, acc, true); acc = 0; }
+  if (acc >= 1 / 30 && !RM && !$('scene').hidden && !vid) { drawAny(t, acc, true); acc = 0; }
 }
 var rzT = 0;
-addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(function () { fxSize(); if (!$('scene').hidden) { buildScene(); drawScene(performance.now() / 1000, 0, false); } }, 150); });
+addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(function () { fxSize(); if (!$('scene').hidden) { buildAny(); drawAny(performance.now() / 1000, 0, false); } }, 150); });
 
-mkSprites(); fxSize(); setWeather(weather); applyScene(); requestAnimationFrame(tick);
+mkSprites(); fxSize(); setWeather(weather, true); applyScene(); requestAnimationFrame(tick);
 
 window.YukiFX = {
   get weather() { return weather; },
-  setWeather: setWeather, setTheme: setTheme, toggleScene: toggleScene
+  get game() { return game; },
+  setWeather: setWeather, setTheme: setTheme, setGame: setGame, toggleScene: toggleScene
 };
 })();

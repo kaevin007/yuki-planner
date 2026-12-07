@@ -274,6 +274,7 @@ $('wx').addEventListener('click', function (e) { var b = e.target.closest('[data
 $('sceneBtn').addEventListener('click', function () { YukiFX.toggleScene(); });
 function peek(on) { document.body.classList.toggle('peek', on === undefined ? !document.body.classList.contains('peek') : on); }
 $('peekBtn').addEventListener('click', function () { peek(); });
+$('worldsBtn').addEventListener('click', function () { YukiGames.open(); });
 addEventListener('keydown', function (e) { if (e.key === 'Escape') peek(false); });
 
 /* =====================================================================
@@ -792,6 +793,7 @@ document.addEventListener('keydown', function (e) {
   else if (k === 't') $('today').click();
   else if (k === 'c') cycleTheme();
   else if (k === 'b') YukiFX.toggleScene();
+  else if (k === 'g') YukiGames.open();
   else if (k === 'v' && document.body.classList.contains('scene-on')) peek();
   else if (k === 'm') setMode('month'); else if (k === 'w') setMode('week'); else if (k === 'd') setMode('day'); else if (k === 'q') setMode('quest');
   else if (k === 'n') { e.preventDefault(); openEd(mkTask({ date: cur }), true, cur); }

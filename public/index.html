@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23120c08'/%3E%3Crect x='1' y='1' width='6' height='6' fill='%23ff9a3c'/%3E%3Crect x='1' y='1' width='6' height='1' fill='%23ffe0a8'/%3E%3Crect x='1' y='6' width='6' height='1' fill='%23c4560c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Chewy&family=Fredoka:wght@400;500;600&family=Titan+One&family=Luckiest+Guy&family=Lilita+One&display=swap" rel="stylesheet">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -33,9 +33,10 @@
     <div class="barr">
       <span id="sync" class="sync">Saved</span>
       <button class="btn ghost" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button class="btn" id="worldsBtn" title="Change world (G)">Worlds</button>
       <button class="btn" id="peekBtn" title="Hide the UI and just watch the scene (V; Esc to come back)">Peek</button>
       <button class="btn" id="sceneBtn" title="Animated background (B)" aria-pressed="false">Scene</button>
-      <span class="themes" id="themes" role="group" aria-label="Theme"><button class="sw" data-t="ember" title="Ember (orange)" aria-label="Ember theme"></button><button class="sw" data-t="midnight" title="Midnight (dark blue)" aria-label="Midnight theme"></button><button class="sw" data-t="carbon" title="Carbon (black)" aria-label="Carbon theme"></button></span>
+      <span class="themes" id="themes" role="group" aria-label="Theme"><button class="sw" data-t="ember" title="Orange" aria-label="Orange colors"></button><button class="sw" data-t="midnight" title="Blue" aria-label="Blue colors"></button><button class="sw" data-t="carbon" title="Black" aria-label="Black colors"></button></span>
       <span class="wx" id="wx"><button class="btn" data-w="none">Clear</button><button class="btn" data-w="snow">Snow</button><button class="btn" data-w="rain">Rain</button></span>
       <button class="btn ghost" id="logout">Sign out</button>
     </div>
@@ -69,7 +70,13 @@
 <div id="pop"></div>
 <div id="dlg"></div>
 <div id="toasts"></div>
+<section id="games" hidden aria-label="Choose a world">
+  <div class="gtop"><div><h2>Choose your world</h2><p>Each world has its own look, fonts and living background. Your colors (orange, blue, black) carry over.</p></div><button class="btn" id="gamesClose">Back to calendar</button></div>
+  <div class="gw" id="gw"></div>
+</section>
+<script src="/scenes.js"></script>
 <script src="/fx.js"></script>
+<script src="/games.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

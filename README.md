@@ -49,6 +49,28 @@ Changing `SESSION_SECRET` signs everyone out.
 - All data routes require that cookie. Failed logins are slowed down and rate limited.
 - Strict security headers and a content security policy are set in `vercel.json`.
 
+## Worlds (games)
+Open **Worlds** in the top bar (or press `G`) to get the selection wall: five tall panels side by side.
+Hover one and it grows, glows and its artwork moves while the others dim. Click one and it expands to fill
+the screen, then fades into your calendar in that world. The page has its own address (`#worlds`), so the
+browser Back button closes it. Arrow keys move between panels, `1`-`5` pick one, `Esc` closes.
+
+Each world changes the fonts, the shape of buttons and panels, the heading style and the animated background:
+
+| World | Look | Background |
+|---|---|---|
+| Minecraft | pixel font, square bevels | night camp: cabin, campfire, a wanderer with a torch |
+| Plants vs. Zombies | Chewy, round chunky panels | lawn lanes: peashooters fire, zombies shamble, sun falls |
+| Super Mario | Titan One, hard black outlines | endless pixel run: goombas, ? blocks, pipes, coins |
+| Clash of Clans | Luckiest Guy, gold-trim panels | cannon and tower defend a wall against a barbarian |
+| Angry Birds | Lilita One, glossy round panels | sling, flight, crash, rebuild, with pigs |
+
+The orange / blue / black swatches recolor whichever world you are in (15 looks in total). Snow and rain
+default to on only for Minecraft; pick them yourself and your choice sticks for every world.
+Everything for a world lives in three places: its scene in `public/scenes.js` (Minecraft's is in `fx.js`),
+its poster in `public/games.js`, and its fonts, shapes and colors in the "Worlds" part of `public/style.css`.
+Fonts come from Google Fonts, so the first load needs internet.
+
 ## Themes and limits
 - Pick a theme with the three swatches in the top bar (or press `C`). It is remembered per device.
   Colors live in the three `:root[data-theme]` blocks at the top of `public/style.css`.
@@ -69,11 +91,11 @@ Changing `SESSION_SECRET` signs everyone out.
 
 ## Keyboard shortcuts
 `M` month, `W` week, `D` day, `Q` quest, `T` today, `N` new task, left/right arrows to move,
-`C` change theme, `B` scene on/off, `V` peek, `Ctrl/Cmd + Z` undo, `Esc` cancel a drag or close a window.
+`G` worlds, `C` change theme, `B` scene on/off, `V` peek, `Ctrl/Cmd + Z` undo, `Esc` cancel a drag or close a window.
 
 ## Project layout
 ```
-public/    the website (index.html, style.css, app.js, fx.js, theme.js, bg/ for your own video)
+public/    the website (index.html, style.css, app.js, fx.js, scenes.js, games.js, theme.js, bg/ for your own video)
 api/       login, logout, me, data  (Vercel serverless functions)
 lib/       auth (password + cookies), store (Upstash Redis), http helpers
 scripts/   hash.js  (makes a password hash)
