@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="booting">
+<div id="scene" aria-hidden="true"><canvas id="sceneCv"></canvas></div>
 <canvas id="fx"></canvas>
 
 <section id="login" class="card login" hidden>
@@ -32,6 +33,8 @@
     <div class="barr">
       <span id="sync" class="sync">Saved</span>
       <button class="btn ghost" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button class="btn" id="peekBtn" title="Hide the UI and just watch the scene (V; Esc to come back)">Peek</button>
+      <button class="btn" id="sceneBtn" title="Animated background (B)" aria-pressed="false">Scene</button>
       <span class="themes" id="themes" role="group" aria-label="Theme"><button class="sw" data-t="ember" title="Ember (orange)" aria-label="Ember theme"></button><button class="sw" data-t="midnight" title="Midnight (dark blue)" aria-label="Midnight theme"></button><button class="sw" data-t="carbon" title="Carbon (black)" aria-label="Carbon theme"></button></span>
       <span class="wx" id="wx"><button class="btn" data-w="none">Clear</button><button class="btn" data-w="snow">Snow</button><button class="btn" data-w="rain">Rain</button></span>
       <button class="btn ghost" id="logout">Sign out</button>
@@ -66,6 +69,7 @@
 <div id="pop"></div>
 <div id="dlg"></div>
 <div id="toasts"></div>
+<script src="/fx.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

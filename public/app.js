@@ -268,59 +268,21 @@ function undo() {
 }
 $('undo').onclick = undo;
 
-/* =====================================================================
-   Snow, aurora and drifts (background)
-   ===================================================================== */
-var reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-var weather = reduceMotion ? 'none' : 'snow';
-try { var w0 = localStorage.getItem('yuki.weather'); if (w0 === 'none' || w0 === 'snow' || w0 === 'rain') weather = w0; } catch (e) {}
-var fxc = $('fx'), fxg = fxc.getContext('2d'), fxW = 0, fxH = 0, fxT = 0;
-var FX = { snow: { a: 0, t: 0, P: [], n: 110 }, rain: { a: 0, t: 0, P: [], n: 170 } };
-var FXC = { snow: '255,238,218', rain: '150,190,230' };   // set by the theme
-function fxR(a, b) { return a + Math.random() * (b - a); }
-function fxSize() { var d = Math.min(2, window.devicePixelRatio || 1); fxW = innerWidth; fxH = innerHeight; fxc.width = fxW * d; fxc.height = fxH * d; fxg.setTransform(d, 0, 0, d, 0, 0); }
-function fxSpawn(k, init) {
-  if (k === 'snow') return { x: Math.random() * fxW, y: init ? Math.random() * fxH : -10, s: 3 + Math.floor(Math.random() * 3) * 2, v: .5 + Math.random() * 1.2, d: Math.random() * 6.28, a: .5 + Math.random() * .5 };
-  return { x: Math.random() * fxW, y: init ? Math.random() * fxH : -20, s: 2, l: 10 + Math.random() * 10, v: 9 + Math.random() * 7, a: .3 + Math.random() * .4 };
-}
-function setWeather(w) {
-  weather = w; try { localStorage.setItem('yuki.weather', w); } catch (e) {}
-  ['snow', 'rain'].forEach(function (k) { var l = FX[k]; l.t = (k === w) ? 1 : 0; if (l.t && !l.P.length) for (var i = 0; i < l.n; i++) l.P.push(fxSpawn(k, true)); });
-  Array.prototype.forEach.call(document.querySelectorAll('#wx [data-w]'), function (b) { b.classList.toggle('on', b.dataset.w === w); });
-}
-function fxTick(ts) {
-  requestAnimationFrame(fxTick);
-  if (document.hidden) { fxT = ts; return; }
-  var dts = Math.min(.1, (ts - fxT) / 1000 || .016); fxT = ts; var f = dts * 60;
-  fxg.clearRect(0, 0, fxW, fxH);
-  ['snow', 'rain'].forEach(function (k) {
-    var l = FX[k]; l.a += (l.t - l.a) * Math.min(1, dts * 1.6);
-    if (l.a < .01 && !l.t) { l.P = []; l.a = 0; return; }
-    fxg.globalAlpha = l.a;
-    for (var i = 0; i < l.P.length; i++) {
-      var p = l.P[i];
-      if (k === 'snow') {
-        p.d += .02 * f; p.x += Math.sin(p.d) * .5 * f; p.y += p.v * f;
-        fxg.shadowColor = 'rgba(' + FXC.snow + ',.9)'; fxg.shadowBlur = 8; fxg.fillStyle = 'rgba(' + FXC.snow + ',' + p.a + ')'; fxg.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
-      } else {
-        p.y += p.v * f; p.x -= 1.2 * f;
-        fxg.shadowColor = 'rgba(' + FXC.rain + ',.8)'; fxg.shadowBlur = 6; fxg.fillStyle = 'rgba(' + FXC.rain + ',' + p.a + ')'; fxg.fillRect(Math.round(p.x), Math.round(p.y), p.s, Math.round(p.l));
-      }
-      if ((p.y > fxH + 20 || p.x < -10) && l.t) l.P[i] = fxSpawn(k, false);
-    }
-  });
-  fxg.globalAlpha = 1; fxg.shadowBlur = 0;
-}
+/* Weather and the animated background live in fx.js */
+function setWeather(w) { YukiFX.setWeather(w); }
 $('wx').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'); if (b) setWeather(b.dataset.w); });
-addEventListener('resize', fxSize); fxSize(); setWeather(weather); requestAnimationFrame(fxTick);
+$('sceneBtn').addEventListener('click', function () { YukiFX.toggleScene(); });
+function peek(on) { document.body.classList.toggle('peek', on === undefined ? !document.body.classList.contains('peek') : on); }
+$('peekBtn').addEventListener('click', function () { peek(); });
+addEventListener('keydown', function (e) { if (e.key === 'Escape') peek(false); });
 
 /* =====================================================================
    Themes (colors live in style.css; this switches them and remembers the choice)
    ===================================================================== */
 var THEMES = {
-  ember: { name: 'Ember', meta: '#110b07', snow: '255,238,218', rain: '150,190,230' },
-  midnight: { name: 'Midnight', meta: '#070c1a', snow: '222,236,255', rain: '120,170,255' },
-  carbon: { name: 'Carbon', meta: '#0a0a0b', snow: '236,236,240', rain: '160,165,180' }
+  ember: { name: 'Ember', meta: '#110b07' },
+  midnight: { name: 'Midnight', meta: '#03060f' },
+  carbon: { name: 'Carbon', meta: '#0a0a0b' }
 };
 function hasTheme(t) { return Object.prototype.hasOwnProperty.call(THEMES, t); }
 var theme = 'ember';
@@ -329,7 +291,7 @@ function setTheme(t, save) {
   if (!hasTheme(t)) return;
   theme = t; var T = THEMES[t];
   document.documentElement.setAttribute('data-theme', t);
-  FXC.snow = T.snow; FXC.rain = T.rain;
+  YukiFX.setTheme(t);
   var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', T.meta);
   Array.prototype.forEach.call(document.querySelectorAll('#themes [data-t]'), function (b) { b.setAttribute('aria-pressed', b.dataset.t === t ? 'true' : 'false'); });
   if (save) { try { localStorage.setItem('yuki.theme', t); } catch (e) {} }
@@ -829,6 +791,8 @@ document.addEventListener('keydown', function (e) {
   if (k === 'arrowleft') stepNav(-1); else if (k === 'arrowright') stepNav(1);
   else if (k === 't') $('today').click();
   else if (k === 'c') cycleTheme();
+  else if (k === 'b') YukiFX.toggleScene();
+  else if (k === 'v' && document.body.classList.contains('scene-on')) peek();
   else if (k === 'm') setMode('month'); else if (k === 'w') setMode('week'); else if (k === 'd') setMode('day'); else if (k === 'q') setMode('quest');
   else if (k === 'n') { e.preventDefault(); openEd(mkTask({ date: cur }), true, cur); }
 });

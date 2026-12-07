@@ -55,13 +55,25 @@ Changing `SESSION_SECRET` signs everyone out.
 - A task name is limited to 80 characters and notes to 500. Change `LIM` near the top of
   `public/app.js`. The server also enforces looser safety limits in `api/data.js`.
 
+## Background scene, snow and rain
+- **Scene** (top bar, or `B`) turns on an animated pixel-art night camp behind the app: a cabin with
+  glowing windows and chimney smoke, a campfire with sparks, a wanderer who walks around with a torch,
+  mountains and pines. It sits under a dark, slightly transparent layer. Midnight adds an aurora.
+  It is on by default for Ember and Midnight, and off for Carbon (you can switch it on there too).
+- **Peek** (or `V`) fades the app away so you can just watch the scene. `Esc` brings it back.
+- **Snow** and **Rain** are drawn above everything, in layers of depth. Rain splashes where it lands.
+- Your own video: put a looping, muted-friendly video at `public/bg/cozy.mp4` and it replaces the drawn scene
+  (keep it small, ideally under ~15 MB; 1080p, 20-30 seconds loops well). If the file is missing or
+  cannot play, the drawn scene is used. Only use footage you have the rights to.
+- The scene's colors are in `PAL` at the top of the scene section in `public/fx.js`.
+
 ## Keyboard shortcuts
 `M` month, `W` week, `D` day, `Q` quest, `T` today, `N` new task, left/right arrows to move,
-`C` change theme, `Ctrl/Cmd + Z` undo, `Esc` cancel a drag or close a window.
+`C` change theme, `B` scene on/off, `V` peek, `Ctrl/Cmd + Z` undo, `Esc` cancel a drag or close a window.
 
 ## Project layout
 ```
-public/    the website (index.html, style.css, app.js, theme.js)
+public/    the website (index.html, style.css, app.js, fx.js, theme.js, bg/ for your own video)
 api/       login, logout, me, data  (Vercel serverless functions)
 lib/       auth (password + cookies), store (Upstash Redis), http helpers
 scripts/   hash.js  (makes a password hash)
