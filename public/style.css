@@ -349,55 +349,55 @@ label{position:relative;display:grid;gap:6px;font-family:var(--f2);font-size:10.
 :root[data-game="birds"][data-theme="midnight"]{--bg:#05101c;--panel:#0a2238;--cell:#10304f;--cell-hi:#184266;--edge-lt:#3a86b8;--edge-dk:#020912;--glow:#4fd0ff;--glow2:#b8ecff;--glow-rgb:79,208,255;--on-glow:#031826;--bgglow:rgba(79,208,255,.13);--line-rgb:79,208,255}
 :root[data-game="birds"][data-theme="carbon"]{--bg:#070707;--panel:#121212;--cell:#1c1c1c;--cell-hi:#282828;--edge-lt:#3d3d3d;--edge-dk:#030303;--glow:#ff4d4d;--glow2:#ffb3b3;--glow-rgb:255,77,77;--on-glow:#200404;--bgglow:rgba(255,77,77,.07);--line-rgb:255,77,77;--gk:.45;--dim:.46}
 
-/* the Worlds page */
-#games{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;padding:18px 22px 22px;color:#f4f4f8;
-  background:radial-gradient(ellipse at 50% -10%,#20202c,#07070b 70%);opacity:0;pointer-events:none;transition:opacity .5s ease}
+/* the Worlds page: a quiet, cinematic launcher */
+#games{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;padding:22px 28px 26px;color:#ececf1;background:#06060a;font-family:"Inter",system-ui,sans-serif;
+  opacity:0;pointer-events:none;transition:opacity .5s ease}
 #games.on{opacity:1;pointer-events:auto}
-.gtop{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
-.gtop h2{font-family:var(--f1);font-weight:600;font-size:clamp(24px,3vw,34px);color:var(--glow);text-shadow:var(--hs)}
-.gtop p{color:#9a9ab0;font-size:13px;margin-top:2px}
-.gw{flex:1;display:flex;min-height:0;border-radius:20px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 2px rgba(255,255,255,.07)}
-.gp{position:relative;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;background:#000;color:#fff;cursor:pointer;overflow:hidden;outline:none;
-  transition:flex-grow .6s cubic-bezier(.2,.8,.2,1),filter .45s,opacity .5s}
-.gp+.gp{box-shadow:inset 2px 0 0 rgba(0,0,0,.55)}
-.gp::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(255,255,255,0);transition:box-shadow .4s}
-.gw:hover .gp:not(:hover){filter:brightness(.52) saturate(.8)}
-.gp:hover,.gp:focus-visible{flex-grow:1.65;filter:none!important;z-index:2}
-.gp:hover::after,.gp:focus-visible::after{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset 0 0 70px rgba(255,255,255,.14)}
-.art{position:absolute;left:-4%;top:-3%;width:108%;height:106%;display:block;
-  transition:transform .7s cubic-bezier(.2,.8,.2,1);transform:translate(calc(var(--mx,0)*-10px),calc(var(--my,0)*-8px)) scale(1.02)}
-.gp:hover .art,.gp:focus-visible .art{transform:translate(calc(var(--mx,0)*-14px),calc(var(--my,0)*-10px)) scale(1.1)}
-.art .hero,.art .fl,.art .sp,.art .rot,.art .spin{transform-box:fill-box;transform-origin:50% 100%}
-.art .rot,.art .spin{transform-origin:50% 50%}
-.art .hero{animation:aHero 4s ease-in-out infinite}
-.gp:hover .art .hero,.gp:focus-visible .art .hero{animation:aHeroH .9s ease-in-out infinite}
-.art .fl{animation:aFl 5s ease-in-out infinite}
-.art .sp{opacity:0;animation:aSp 3.4s ease-in infinite}
-.art .rot{animation:aRot 14s linear infinite}
-.art .spin{animation:aSpin 1.6s ease-in-out infinite}
-@keyframes aHero{50%{transform:translateY(-8px)}}
-@keyframes aHeroH{0%,100%{transform:translateY(0) scale(1.12) rotate(-3deg)}50%{transform:translateY(-14px) scale(1.17) rotate(3deg)}}
-@keyframes aFl{50%{transform:translateY(-12px)}}
-@keyframes aSp{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-120px)}}
-@keyframes aRot{to{transform:rotate(360deg)}}
-@keyframes aSpin{50%{transform:scaleX(.12)}}
-.shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.24) 50%,transparent 60%);transform:translateX(-120%)}
-.gp:hover .shine{transform:translateX(120%);transition:transform .9s ease}
-.gl{position:absolute;left:0;right:0;bottom:0;padding:48px 12px 22px;text-align:center;pointer-events:none;
-  background:linear-gradient(to top,rgba(0,0,0,.84),rgba(0,0,0,.4) 60%,transparent);transition:opacity .4s,transform .5s}
-.gl b{display:block;font-family:var(--tf);font-weight:400;font-size:clamp(20px,2.4vw,32px);line-height:1.05;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.6)}
-.gl small{display:block;font:500 12px/1.2 var(--fb);letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.78);max-height:0;margin-top:0;opacity:0;overflow:hidden;transition:all .45s}
-.gp:hover .gl,.gp:focus-visible .gl{transform:translateY(-6px)}
-.gp:hover .gl small,.gp:focus-visible .gl small{max-height:30px;margin-top:7px;opacity:1}
-.cur{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:4px 11px;font:600 10px/1 var(--fb);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
-  background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.45);border-radius:99px;opacity:0;pointer-events:none}
+.gtop{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 28px;margin-bottom:18px;flex-wrap:wrap}
+.eyebrow{display:block;font:500 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.28em;text-transform:uppercase;color:#8a8a98;margin-bottom:11px}
+.gtop h2{font:600 clamp(24px,2.6vw,34px)/1 "Inter",system-ui,sans-serif;letter-spacing:-.02em;color:#f4f4f7;text-shadow:none}
+.gtop p{flex:1;min-width:220px;max-width:440px;color:#7c7c8a;font-size:13px;line-height:1.5;margin:0 0 2px auto}
+.gback{font:500 12px/1 "Inter",system-ui,sans-serif;color:#c8c8d2;background:transparent;border:1px solid rgba(255,255,255,.16);padding:10px 14px;border-radius:8px;cursor:pointer;transition:border-color .25s,color .25s,background .25s}
+.gback:hover{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.05)}
+.gback kbd{margin-left:8px;padding:2px 6px;font:500 10px/1 "JetBrains Mono",ui-monospace,monospace;color:#8a8a98;border:1px solid rgba(255,255,255,.14);border-radius:4px}
+.gw{flex:1;min-height:0;display:flex;gap:2px;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06)}
+.gp{position:relative;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;background:#000;color:#fff;cursor:pointer;overflow:hidden;outline:none;text-align:left;
+  transition:flex-grow .75s cubic-bezier(.2,.8,.2,1),filter .5s,opacity .5s}
+.gw:hover .gp:not(:hover){filter:brightness(.5) saturate(.55)}
+.gp:hover,.gp:focus-visible{flex-grow:1.7;filter:none!important}
+.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.03);filter:saturate(.85) brightness(.9);
+  transition:transform 1.2s cubic-bezier(.2,.8,.2,1),filter .7s}
+.gp:hover .art,.gp:focus-visible .art{transform:scale(1.1);filter:saturate(1.1) brightness(1.06)}
+.vig{position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(ellipse at 50% 40%,transparent 38%,rgba(0,0,0,.6) 100%),
+  linear-gradient(to top,rgba(0,0,0,.92) 0,rgba(0,0,0,.55) 22%,transparent 50%),
+  linear-gradient(to bottom,rgba(0,0,0,.5),transparent 18%)}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.15;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.gp::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,0),inset 0 0 0 0 var(--ac);transition:box-shadow .5s}
+.gp:hover::after,.gp:focus-visible::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -3px 0 0 var(--ac)}
+.idx{position:absolute;top:18px;left:18px;font:500 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.2em;color:rgba(255,255,255,.7)}
+.cur{position:absolute;top:18px;right:16px;display:flex;align-items:center;gap:7px;font:500 10px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85);opacity:0;pointer-events:none}
+.cur i{width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
 .gp.is-cur .cur{opacity:1}
+.gl{position:absolute;left:0;right:0;bottom:0;padding:0 20px 24px;display:flex;flex-direction:column;gap:9px;pointer-events:none;transform:translateY(40px);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .4s}
+.gp:hover .gl,.gp:focus-visible .gl{transform:none}
+.gl .k{font:500 10.5px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.24em;text-transform:uppercase;color:var(--ac)}
+.gl b{font:700 clamp(14px,1.4vw,20px)/1.2 "Inter",system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#fff}
+.gl .ln{display:block;height:2px;width:22px;background:var(--ac);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.gp:hover .gl .ln,.gp:focus-visible .gl .ln{width:68px}
+.gl .d{font:400 13px/1.45 "Inter",system-ui,sans-serif;color:rgba(255,255,255,.74);max-height:0;opacity:0;overflow:hidden;transition:max-height .55s,opacity .5s}
+.gp:hover .gl .d,.gp:focus-visible .gl .d{max-height:48px;opacity:1}
+.gl .go{font:500 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:#fff;opacity:0;transition:opacity .5s .1s}
+.gl .go em{display:inline-block;font-style:normal;margin-left:6px;transition:transform .5s}
+.gp:hover .gl .go,.gp:focus-visible .gl .go{opacity:1}
+.gp:hover .gl .go em{transform:translateX(5px)}
 .gw.picking .gp{pointer-events:none}
 .gw.picking .gp:not(.picked){flex-grow:.0001;opacity:0}
 .gp.picked{flex-grow:60;filter:none!important}
-.gp.picked .art{transform:scale(1.35)}
-.gp.picked .gl,.gp.picked .cur{opacity:0}
-@media(max-width:760px){.gw{flex-direction:column}.gp+.gp{box-shadow:inset 0 2px 0 rgba(0,0,0,.55)}.gl{padding:20px 12px 12px}.gl small{display:none}}
+.gp.picked .art{transform:scale(1.18);filter:saturate(1.1) brightness(1.05)}
+.gp.picked .gl,.gp.picked .cur,.gp.picked .idx{opacity:0}
+@media(max-width:760px){#games{padding:16px}.gtop p{display:none}.gw{flex-direction:column}.gl{padding:0 16px 14px;transform:none}.gl .d,.gl .go,.gl .ln{display:none}.idx{top:12px;left:14px}.cur{top:12px}}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
