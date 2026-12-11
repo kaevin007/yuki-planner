@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23120c08'/%3E%3Crect x='1' y='1' width='6' height='6' fill='%23ff9a3c'/%3E%3Crect x='1' y='1' width='6' height='1' fill='%23ffe0a8'/%3E%3Crect x='1' y='6' width='6' height='1' fill='%23c4560c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Chewy&family=Fredoka:wght@400;500;600&family=Titan+One&family=Luckiest+Guy&family=Lilita+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -18,13 +18,57 @@
 
 <section id="login" class="card login" hidden>
   <h1>Yuki Craft</h1>
-  <p class="sub">Sign in to open your calendar.</p>
-  <form id="loginForm" autocomplete="on">
-    <label>Username<input class="fld" id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-    <label>Password<input class="fld" id="lp" name="password" type="password" autocomplete="current-password" required></label>
-    <p class="err" id="lerr"></p>
-    <button class="btn primary wide" id="lgo" type="submit">Sign in</button>
+  <p class="sub" id="asub">Sign in to open your calendar.</p>
+  <div class="atabs" id="atabs" role="tablist"><button type="button" data-v="signin" class="on">Sign in</button><button type="button" data-v="signup">Create account</button></div>
+
+  <form id="f-signin" data-view="signin" autocomplete="on" novalidate>
+    <label>Email or username<input class="fld" name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Password<span class="pw"><input class="fld" name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye>Show</button></span></label>
+    <p class="err" data-err></p>
+    <button class="btn primary wide" type="submit">Sign in</button>
+    <button class="lnk" type="button" data-go="forgot">Forgot password?</button>
   </form>
+
+  <form id="f-signup" data-view="signup" hidden autocomplete="on" novalidate>
+    <label>Email<input class="fld" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+    <label>Username<input class="fld" name="username" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="letters, numbers, underscore" required></label>
+    <label>Password<span class="pw"><input class="fld" name="password" type="password" autocomplete="new-password" placeholder="8 or more characters" required><button type="button" class="eye" data-eye>Show</button></span></label>
+    <p class="err" data-err></p>
+    <button class="btn primary wide" type="submit">Create account</button>
+    <p class="fine">We will email you a 6-digit code to confirm your address.</p>
+  </form>
+
+  <form id="f-verify" data-view="verify" hidden novalidate>
+    <p class="note">We sent a 6-digit code to <b data-mail></b>. It works for 15 minutes.</p>
+    <label>Code<input class="fld code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label>
+    <p class="dev" data-dev hidden></p>
+    <p class="err" data-err></p>
+    <button class="btn primary wide" type="submit">Confirm and continue</button>
+    <div class="row2"><button class="lnk" type="button" data-resend>Send a new code</button><button class="lnk" type="button" data-go="signup">Back</button></div>
+  </form>
+
+  <form id="f-forgot" data-view="forgot" hidden novalidate>
+    <p class="note">Enter your email and we will send a code to set a new password. This also works if you signed up with Google and want to add a password.</p>
+    <label>Email<input class="fld" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+    <p class="err" data-err></p>
+    <button class="btn primary wide" type="submit">Send code</button>
+    <button class="lnk" type="button" data-go="signin">Back to sign in</button>
+  </form>
+
+  <form id="f-reset" data-view="reset" hidden novalidate>
+    <p class="note">If that email has an account, a code is on its way to <b data-mail></b>.</p>
+    <label>Code<input class="fld code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label>
+    <label>New password<span class="pw"><input class="fld" name="password" type="password" autocomplete="new-password" placeholder="8 or more characters" required><button type="button" class="eye" data-eye>Show</button></span></label>
+    <p class="dev" data-dev hidden></p>
+    <p class="err" data-err></p>
+    <button class="btn primary wide" type="submit">Set password and sign in</button>
+    <div class="row2"><button class="lnk" type="button" data-resend>Send a new code</button><button class="lnk" type="button" data-go="signin">Back to sign in</button></div>
+  </form>
+
+  <div class="alt" id="galt" hidden>
+    <div class="or"><span>or</span></div>
+    <a class="btn wide gbtn" href="/api/auth/google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</a>
+  </div>
 </section>
 
 <div id="app" hidden>
@@ -33,11 +77,11 @@
     <div class="barr">
       <span id="sync" class="sync">Saved</span>
       <button class="btn ghost" id="undo" title="Undo (Ctrl+Z)">Undo</button>
-      <button class="btn" id="worldsBtn" title="Change world (G)">Worlds</button>
       <button class="btn" id="peekBtn" title="Hide the UI and just watch the scene (V; Esc to come back)">Peek</button>
       <button class="btn" id="sceneBtn" title="Animated background (B)" aria-pressed="false">Scene</button>
       <span class="themes" id="themes" role="group" aria-label="Theme"><button class="sw" data-t="ember" title="Orange" aria-label="Orange colors"></button><button class="sw" data-t="midnight" title="Blue" aria-label="Blue colors"></button><button class="sw" data-t="carbon" title="Black" aria-label="Black colors"></button></span>
       <span class="wx" id="wx"><button class="btn" data-w="none">Clear</button><button class="btn" data-w="snow">Snow</button><button class="btn" data-w="rain">Rain</button></span>
+      <button class="btn" id="acct" title="Account settings">Account</button>
       <button class="btn ghost" id="logout">Sign out</button>
     </div>
   </div>
@@ -52,7 +96,7 @@
         </div>
       </header>
       <div class="tabs" id="tabs">
-        <button data-v="month">Month</button><button data-v="week">Week</button><button data-v="day">Day</button><button data-v="quest">Quest</button>
+        <button data-v="month">Month</button><button data-v="week">Week</button><button data-v="day">Day</button><button data-v="quest">Quest</button><button data-v="ach">Achievements</button>
       </div>
       <div id="vw"></div>
     </section>
@@ -69,19 +113,12 @@
 
 <div id="pop"></div>
 <div id="dlg"></div>
+<div id="adlg"></div>
 <div id="toasts"></div>
-<section id="games" hidden aria-label="Choose a world">
-  <div class="gtop">
-    <div class="gt"><span class="eyebrow">Yuki Craft &middot; Worlds</span><h2>Choose your world</h2></div>
-    <p>Each world has its own look, typography and living background. Your colors carry over.</p>
-    <button class="gback" id="gamesClose" type="button">Back to calendar <kbd>Esc</kbd></button>
-  </div>
-  <div class="gw" id="gw"></div>
-</section>
-<script src="/scenes.js"></script>
+<div id="advs"></div>
+
 <script src="/fx.js"></script>
-<script src="/posters.js"></script>
-<script src="/games.js"></script>
+<script src="/auth.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

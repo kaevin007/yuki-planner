@@ -37,29 +37,11 @@ function mkTask(o) {
   return t;
 }
 function norm(d) {
-  d = d && Array.isArray(d.tasks) ? d : { v: 2, tasks: [], log: [] };
-  d.v = 2; d.log = d.log || [];
+  d = d && Array.isArray(d.tasks) ? d : { v: 2, tasks: [], log: [], ach: {} };
+  d.v = 2; d.log = d.log || []; d.ach = d.ach && typeof d.ach === 'object' && !Array.isArray(d.ach) ? d.ach : {};
   d.tasks = d.tasks.map(function (t) { var n = mkTask({}); for (var k in t) n[k] = t[k]; n.done = n.done || {}; n.ov = n.ov || {}; n.skip = n.skip || []; n.days = n.days || []; return n; });
   return d;
 }
-
-var ITEMS = [
-  { id: 'coal', name: 'Coal', how: 'Drops from low priority tasks' },
-  { id: 'redstone', name: 'Redstone', how: 'Drops from low and normal tasks' },
-  { id: 'iron', name: 'Iron', how: 'Drops from normal tasks' },
-  { id: 'lapis', name: 'Lapis', how: 'Drops from normal and high tasks' },
-  { id: 'gold', name: 'Gold', how: 'Drops from high priority tasks' },
-  { id: 'diamond', name: 'Diamond', how: 'Rare drop from high priority tasks' },
-  { id: 'emerald', name: 'Emerald', how: 'Very rare drop from high priority tasks' }
-];
-var TABLE = [
-  [['coal', .7], ['redstone', .2], ['iron', .1]],
-  [['coal', .2], ['iron', .45], ['redstone', .2], ['lapis', .15]],
-  [['iron', .2], ['gold', .35], ['lapis', .15], ['diamond', .22], ['emerald', .08]]
-];
-function hsh(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-function dropFor(id, pri, k) { var r = hsh(id + '|' + k), tb = TABLE[pri] || TABLE[1], a = 0; for (var i = 0; i < tb.length; i++) { a += tb[i][1]; if (r < a) return tb[i][0]; } return tb[tb.length - 1][0]; }
-function itemName(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i].name; return id; }
 
 var S = norm(null), ST = null;
 function byId(id) { for (var i = 0; i < S.tasks.length; i++) if (S.tasks[i].id === id) return S.tasks[i]; return null; }
@@ -125,41 +107,189 @@ function layoutBlocks(list) {
 }
 
 function lvl(xp) { var n = Math.floor(Math.sqrt(xp / 15)) + 1, lo = 15 * (n - 1) * (n - 1), hi = 15 * n * n; return { n: n, lo: lo, hi: hi, p: (xp - lo) / (hi - lo) }; }
+// A task finished after its deadline still earns XP, but it does not count as activity for that day.
+function isLateDone(t, d) { return !!(t.deadline && d && d.t && key(new Date(d.t)) > t.deadline); }
 function stats() {
   if (ST) return ST;
-  var c = {}, inv = {}, xp = 0, total = 0, log = [];
-  function add(t, k, d) { c[k] = (c[k] || 0) + 1; total++; xp += XPV[t.pri] || 10; var it = dropFor(t.id, t.pri, k); inv[it] = (inv[it] || 0) + 1; log.push({ title: t.title, k: k, t: (d && d.t) || 0, item: it }); }
-  S.tasks.forEach(function (t) { Object.keys(t.done).forEach(function (k) { add(t, k, t.done[k]); }); });
-  S.log.forEach(function (l) { add({ id: l.id, pri: l.pri, title: l.title }, l.k, { t: l.t }); });
+  var c = {}, xp = 0, total = 0, late = 0, early = 0, night = 0, byPri = [0, 0, 0];
+  function add(pri, k, ts, isLate) {
+    total++; xp += XPV[pri] || 10; byPri[pri] = (byPri[pri] || 0) + 1;
+    if (isLate) late++; else c[k] = (c[k] || 0) + 1;           // late: XP only, no activity
+    if (ts) { var h = new Date(ts).getHours(); if (h < 8) early++; if (h >= 23) night++; }
+  }
+  S.tasks.forEach(function (t) { Object.keys(t.done).forEach(function (k) { var d = t.done[k]; add(t.pri, k, d && d.t, isLateDone(t, d)); }); });
+  S.log.forEach(function (l) { add(l.pri, l.k, l.t, !!l.late); });
   var keys = Object.keys(c).sort(), best = 0, run = 0, prev = null, bd = 0;
   keys.forEach(function (k) { run = (prev && addDays(prev, 1) === k) ? run + 1 : 1; if (run > best) best = run; prev = k; if (c[k] > bd) bd = c[k]; });
   var cs = 0, d = tk(); if (!c[d]) d = addDays(d, -1); while (c[d]) { cs++; d = addDays(d, -1); }
-  log.sort(function (a, b) { return b.t - a.t; });
-  ST = { c: c, inv: inv, xp: xp, total: total, streak: cs, best: best, bestDay: bd, log: log };
+  ST = { c: c, xp: xp, total: total, late: late, early: early, night: night, byPri: byPri, streak: cs, best: best, bestDay: bd };
   return ST;
 }
 
-/* pixel item icons */
-var SHAPE = {
-  ingot: ['............','............','..hhhhhhhh..','.hbbbbbbbbd.','.hbbbbbbbbd.','.hbbbbbbbbd.','.hbbbbbbbbd.','..dddddddd..','............','............','............','............'],
-  gem: ['............','....hhhh....','..hhbbbbdd..','.hbbbbbbbbd.','.hbbbbbbbbd.','..bbbbbbbd..','...bbbbbd...','....bbbd....','.....bd.....','............','............','............'],
-  lump: ['............','............','...dddd.....','..dbbbbd....','.dbbhbbbbd..','.dbbbbbbbbd.','.dbbbbbbbbd.','..dbbbbbbd..','...dddddd...','............','............','............'],
-  dust: ['............','............','....h.......','...hbb..h...','..hbbbb.bb..','.hbbbbbbbbd.','.bbbbbbbbbd.','..dddddddd..','............','............','............','............']
+/* =====================================================================
+   Achievements (like Minecraft advancements) and their pixel icons
+   ===================================================================== */
+var PALS = {
+  wood: ['#c58a4a', '#8a5a26'], stone: ['#a8a8ac', '#6a6a70'], iron: ['#f0f0f4', '#b4b4bc'], gold: ['#ffe05a', '#d49a00'],
+  diamond: ['#7af5ff', '#1ab5c4'], netherite: ['#6a5c64', '#3a3036'], red: ['#ff6a5a', '#b02a20'], green: ['#9aff5a', '#3aa818'],
+  cyan: ['#7af5ff', '#1ab5c4'], purple: ['#c77dff', '#6a2aa8'], blue: ['#6aa8ff', '#2a58c8'], orange: ['#ffa63a', '#c4560c'], white: ['#ffffff', '#b8b8c0']
 };
-var KIND = { iron: 'ingot', gold: 'ingot', coal: 'lump', lapis: 'lump', redstone: 'dust', diamond: 'gem', emerald: 'gem' };
-var PAL = {
-  iron: { h: '#f4f4f6', b: '#d1d1d6', d: '#85858c' }, gold: { h: '#fff3a6', b: '#ffd23f', d: '#b8860b' },
-  coal: { h: '#5a5a60', b: '#2c2c30', d: '#131315' }, redstone: { h: '#ff9090', b: '#e02424', d: '#8a1010' },
-  lapis: { h: '#86abff', b: '#2f5de0', d: '#1a2f8a' }, diamond: { h: '#dcffff', b: '#4fe5e5', d: '#1a9a9a' },
-  emerald: { h: '#bcffcb', b: '#2fd466', d: '#12823a' }
+var ICONS = {
+  pick: function (o) { o.ln(7, 3, 7, 14, '#7a4a1c', 2); o.rc(7, 3, 1, 11, '#a9763a'); var pts = [[2, 7], [3, 4], [6, 2], [10, 2], [13, 4], [14, 7]]; for (var i = 1; i < pts.length; i++) o.ln(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], o.lo, 2); for (i = 1; i < pts.length; i++) o.ln(pts[i - 1][0], pts[i - 1][1] - 0, pts[i][0], pts[i][1] - 0, o.hi, 1); },
+  torch: function (o) { o.rc(7, 8, 2, 7, '#7a4a1c'); o.rc(7, 8, 1, 7, '#a9763a'); o.rc(6, 3, 4, 5, '#ff9a1f'); o.rc(7, 2, 2, 3, '#ffd23a'); o.rc(7, 5, 2, 2, '#fff4b0'); },
+  lantern: function (o) { o.rc(7, 2, 2, 2, '#666'); o.rc(4, 4, 8, 2, '#8a8a90'); o.rc(5, 6, 6, 7, '#ffd23a'); o.rc(6, 7, 4, 5, '#fff4b0'); o.rc(5, 6, 1, 7, '#555'); o.rc(10, 6, 1, 7, '#555'); o.rc(4, 13, 8, 2, '#8a8a90'); },
+  flame: function (o) { o.rc(7, 1, 2, 3, '#ffd23a'); o.rc(6, 4, 4, 3, '#ffa11f'); o.rc(5, 7, 6, 4, '#ff7a1a'); o.rc(5, 11, 6, 3, '#e0401a'); o.rc(6, 8, 4, 4, '#ffd23a'); o.rc(7, 10, 2, 3, '#fff4b0'); },
+  star: function (o) { o.rc(7, 1, 2, 14, o.hi); o.rc(1, 7, 14, 2, o.hi); o.rc(5, 5, 6, 6, o.hi); o.rc(3, 3, 2, 2, o.lo); o.rc(11, 3, 2, 2, o.lo); o.rc(3, 11, 2, 2, o.lo); o.rc(11, 11, 2, 2, o.lo); o.rc(6, 6, 4, 4, '#ffffff'); },
+  moon: function (o) { for (var y = 1; y < 15; y++) for (var x = 1; x < 15; x++) { var a = (x - 8) * (x - 8) + (y - 8) * (y - 8) <= 38, b = (x - 11) * (x - 11) + (y - 6) * (y - 6) <= 28; if (a && !b) o.px(x, y, x + y < 12 ? o.hi : o.lo); } },
+  sun: function (o) { o.disc(8, 8, 4, '#ffd23a'); o.disc(8, 8, 2, '#fff4b0'); [[7, 0], [7, 14], [0, 7], [14, 7]].forEach(function (p) { o.rc(p[0], p[1], 2, 2, '#ffa11f'); }); [[3, 3], [12, 3], [3, 12], [12, 12]].forEach(function (p) { o.rc(p[0], p[1], 1, 1, '#ffa11f'); }); },
+  book: function (o) { o.rc(3, 2, 10, 12, o.lo); o.rc(5, 3, 7, 10, '#f4ecd8'); o.rc(3, 2, 2, 12, o.hi); o.rc(6, 5, 5, 1, '#b8a888'); o.rc(6, 7, 5, 1, '#b8a888'); o.rc(6, 9, 3, 1, '#b8a888'); },
+  clock: function (o) { o.disc(8, 8, 6, '#8a5a26'); o.disc(8, 8, 5, '#f4ecd8'); o.rc(8, 4, 1, 5, '#222'); o.rc(8, 8, 4, 1, '#222'); o.px(8, 3, '#b02a20'); o.px(8, 13, '#222'); o.px(3, 8, '#222'); o.px(13, 8, '#222'); },
+  hourglass: function (o) { o.rc(4, 1, 8, 2, '#8a5a26'); o.rc(4, 13, 8, 2, '#8a5a26'); o.rc(5, 3, 6, 1, '#ffd23a'); o.rc(6, 4, 4, 1, '#ffd23a'); o.rc(7, 5, 2, 3, '#ffd23a'); o.rc(7, 8, 2, 1, '#ffd23a'); o.rc(6, 10, 4, 1, '#ffd23a'); o.rc(5, 11, 6, 2, '#ffd23a'); o.rc(5, 3, 1, 3, '#cfe8ff'); o.rc(10, 3, 1, 3, '#cfe8ff'); o.rc(5, 9, 1, 3, '#cfe8ff'); o.rc(10, 9, 1, 3, '#cfe8ff'); },
+  log: function (o) { o.rc(2, 4, 12, 9, '#8a5a26'); o.rc(2, 4, 12, 2, '#a9763a'); o.rc(4, 7, 1, 5, '#6a4018'); o.rc(7, 7, 1, 5, '#6a4018'); o.disc(11, 8, 3, '#d9a868'); o.disc(11, 8, 2, '#b88848'); o.disc(11, 8, 1, '#d9a868'); },
+  skull: function (o) { o.rc(4, 2, 8, 8, '#f0f0f4'); o.rc(3, 4, 10, 4, '#f0f0f4'); o.rc(5, 5, 2, 3, '#222'); o.rc(9, 5, 2, 3, '#222'); o.rc(7, 8, 2, 1, '#777'); o.rc(5, 10, 6, 3, '#d8d8de'); o.px(7, 11, '#555'); o.px(9, 11, '#555'); },
+  egg: function (o) { o.rc(6, 1, 4, 2, '#2a1a3a'); o.rc(5, 3, 6, 2, '#2a1a3a'); o.rc(4, 5, 8, 5, '#2a1a3a'); o.rc(5, 10, 6, 3, '#2a1a3a'); o.rc(6, 13, 4, 1, '#2a1a3a'); o.rc(4, 5, 1, 5, '#4a2a6a'); [[6, 4], [9, 6], [7, 8], [10, 9], [5, 7], [8, 11]].forEach(function (p) { o.px(p[0], p[1], '#b06aff'); }); },
+  dust: function (o) { o.rc(2, 10, 12, 3, '#d82a2a'); o.rc(4, 8, 8, 3, '#e03030'); o.rc(6, 6, 4, 3, '#ec4a4a'); o.rc(7, 4, 2, 3, '#ff7a7a'); o.px(5, 9, '#ff9a9a'); o.px(10, 11, '#ff9a9a'); o.rc(2, 12, 12, 1, '#a01818'); },
+  map: function (o) { o.rc(2, 3, 12, 10, '#e8d8a8'); o.rc(6, 3, 1, 10, '#c8b888'); o.rc(10, 3, 1, 10, '#c8b888'); o.px(4, 5, '#d03030'); o.px(5, 6, '#d03030'); o.px(7, 8, '#d03030'); o.px(9, 8, '#d03030'); o.px(10, 9, '#d03030'); o.rc(11, 10, 1, 1, '#d03030'); o.rc(12, 9, 1, 1, '#d03030'); o.rc(12, 11, 1, 1, '#d03030'); o.rc(10, 11, 1, 1, '#d03030'); },
+  bolt: function (o) { o.ln(10, 1, 5, 8, o.hi, 3); o.ln(5, 8, 11, 8, o.hi, 3); o.ln(11, 8, 6, 14, o.hi, 3); o.px(5, 8, o.lo); o.px(11, 10, o.lo); },
+  gem: function (o) { [[2, 5, 10], [3, 4, 11], [4, 3, 12], [5, 3, 12], [6, 4, 11], [7, 5, 10], [8, 6, 9], [9, 7, 8]].forEach(function (r) { o.rc(r[1], r[0], r[2] - r[1] + 1, 1, o.hi); }); o.rc(3, 4, 12 - 4, 1, o.hi); o.rc(5, 5, 6, 1, o.lo); o.rc(6, 6, 4, 1, o.lo); o.rc(7, 7, 2, 1, o.lo); o.rc(5, 3, 2, 1, '#ffffff'); o.px(4, 4, '#ffffff'); },
+  orb: function (o) { o.disc(8, 8, 5, o.lo); o.disc(8, 8, 4, o.hi); o.disc(7, 7, 2, '#f4ffd0'); o.px(6, 6, '#ffffff'); }
 };
-var ICO = {};
-function icon(id) {
-  if (ICO[id]) return ICO[id];
-  var c = document.createElement('canvas'); c.width = 12; c.height = 12;
-  var x = c.getContext('2d'), sh = SHAPE[KIND[id] || 'gem'], pl = PAL[id] || PAL.iron;
-  for (var y = 0; y < 12; y++) for (var i = 0; i < 12; i++) { var ch = sh[y][i]; if (ch !== '.' && pl[ch]) { x.fillStyle = pl[ch]; x.fillRect(i, y, 1, 1); } }
-  ICO[id] = c.toDataURL(); return ICO[id];
+var ICO_CACHE = {};
+function icon(spec) {   // "pick:diamond" -> data URL of a 16x16 pixel icon with a dark outline
+  if (ICO_CACHE[spec]) return ICO_CACHE[spec];
+  var p = spec.split(':'), pal = PALS[p[1]] || PALS.iron, c = document.createElement('canvas'); c.width = c.height = 16;
+  var g = c.getContext('2d');
+  function px(x, y, col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+  function rc(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
+  function ln(x0, y0, x1, y1, col, th) { var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx - dy; for (;;) { rc(x0, y0, th || 1, th || 1, col); if (x0 === x1 && y0 === y1) break; var e2 = 2 * e; if (e2 > -dy) { e -= dy; x0 += sx; } if (e2 < dx) { e += dx; y0 += sy; } } }
+  function disc(cx, cy, r, col) { for (var y = -r; y <= r; y++) for (var x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) px(cx + x, cy + y, col); }
+  (ICONS[p[0]] || ICONS.star)({ px: px, rc: rc, ln: ln, disc: disc, hi: pal[0], lo: pal[1] });
+  var d = g.getImageData(0, 0, 16, 16).data, edge = [], x, y;
+  function on(xx, yy) { return xx >= 0 && yy >= 0 && xx < 16 && yy < 16 && d[(yy * 16 + xx) * 4 + 3] > 0; }
+  for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) edge.push([x, y]);
+  edge.forEach(function (e) { px(e[0], e[1], '#17110d'); });
+  return (ICO_CACHE[spec] = c.toDataURL());
+}
+
+var ACH_SERIES = [];
+function A(id, name, desc, ic, cur, to, kind, secret) { return { id: id, name: name, desc: desc, ic: ic, cur: cur, to: to, kind: kind || 'task', secret: !!secret }; }
+function series(name, items) { ACH_SERIES.push({ name: name, items: items }); }
+series('Getting started', [
+  A('taking_inventory', 'Taking Inventory', 'Create your first task', 'book:iron', function (c) { return c.created; }, 1),
+  A('crafting_table', 'Crafting Table', 'Create 5 tasks', 'book:wood', function (c) { return c.created; }, 5),
+  A('benchmarking', 'Benchmarking', 'Put a task on the calendar at a specific time', 'clock', function (c) { return c.timed; }, 1)
+]);
+series('Tools (tasks completed)', [
+  A('getting_wood', 'Getting Wood', 'Complete 1 task', 'log', function (c) { return c.done; }, 1),
+  A('stone_age', 'Getting an Upgrade', 'Complete 10 tasks', 'pick:stone', function (c) { return c.done; }, 10),
+  A('acquire_hardware', 'Acquire Hardware', 'Complete 50 tasks', 'pick:iron', function (c) { return c.done; }, 50),
+  A('diamonds', 'Diamonds!', 'Complete 150 tasks', 'pick:diamond', function (c) { return c.done; }, 150, 'goal'),
+  A('serious_dedication', 'Serious Dedication', 'Complete 500 tasks', 'pick:netherite', function (c) { return c.done; }, 500, 'challenge')
+]);
+series('Consistency (day streak)', [
+  A('torch_bearer', 'Torch Bearer', 'Be active 3 days in a row', 'torch', function (c) { return c.best; }, 3),
+  A('lantern_keeper', 'Lantern Keeper', 'Be active 7 days in a row', 'lantern', function (c) { return c.best; }, 7),
+  A('beacon', 'Beacon of Habit', 'Be active 14 days in a row', 'star:cyan', function (c) { return c.best; }, 14, 'goal'),
+  A('full_moon', 'Full Moon', 'Be active 30 days in a row', 'moon:white', function (c) { return c.best; }, 30, 'goal'),
+  A('eternal_flame', 'Eternal Flame', 'Be active 100 days in a row', 'flame', function (c) { return c.best; }, 100, 'challenge')
+]);
+series('Mastery (high priority)', [
+  A('monster_hunter', 'Monster Hunter', 'Complete 10 high priority tasks', 'skull', function (c) { return c.high; }, 10),
+  A('hero_village', 'Hero of the Village', 'Complete 25 high priority tasks', 'gem:green', function (c) { return c.high; }, 25, 'goal'),
+  A('free_the_end', 'Free the End', 'Complete 100 high priority tasks', 'egg', function (c) { return c.high; }, 100, 'challenge')
+]);
+series('Planning', [
+  A('cartographer', 'Cartographer', 'Schedule 10 tasks at a specific time', 'map', function (c) { return c.timed; }, 10),
+  A('redstone', 'Redstone Engineer', 'Create 3 repeating tasks', 'dust', function (c) { return c.repeating; }, 3),
+  A('librarian', 'Librarian', 'Add notes to 5 tasks', 'book:purple', function (c) { return c.notes; }, 5),
+  A('beat_clock', 'Beat the Clock', 'Finish 5 tasks before their deadline', 'clock', function (c) { return c.deadlineMet; }, 5, 'goal'),
+  A('clean_slate', 'Clean Slate', 'Finish every task of a day that had 3 or more', 'star:white', function (c) { return c.cleanDays; }, 1, 'goal')
+]);
+series('Speed (tasks in one day)', [
+  A('speedrunner', 'Speedrunner', 'Complete 5 tasks in one day', 'bolt', function (c) { return c.bestDay; }, 5),
+  A('mob_farm', 'Mob Farm', 'Complete 10 tasks in one day', 'bolt:orange', function (c) { return c.bestDay; }, 10, 'goal'),
+  A('overpowered', 'Overpowered', 'Complete 20 tasks in one day', 'bolt:red', function (c) { return c.bestDay; }, 20, 'challenge')
+]);
+series('Experience (level)', [
+  A('xp_5', 'Experienced', 'Reach level 5', 'orb:green', function (c) { return c.level; }, 5),
+  A('xp_10', 'Veteran', 'Reach level 10', 'orb:cyan', function (c) { return c.level; }, 10),
+  A('xp_20', 'Master', 'Reach level 20', 'orb:purple', function (c) { return c.level; }, 20, 'goal'),
+  A('xp_30', 'Legend', 'Reach level 30', 'orb:gold', function (c) { return c.level; }, 30, 'challenge')
+]);
+series('Habits', [
+  A('early_bird', 'Early Bird', 'Complete 5 tasks before 8:00', 'sun', function (c) { return c.early; }, 5),
+  A('night_owl', 'Night Owl', 'Complete 5 tasks after 23:00', 'moon:blue', function (c) { return c.night; }, 5),
+  A('regular', 'Regular', 'Be active on 14 different days', 'star:gold', function (c) { return c.activeDays; }, 14),
+  A('long_haul', 'The Long Haul', 'Be active on 100 different days', 'star:gold', function (c) { return c.activeDays; }, 100, 'challenge'),
+  A('better_late', 'Better Late Than Never', 'Complete a task after its deadline', 'hourglass', function (c) { return c.late; }, 1, 'task', true)
+]);
+var ACH = [], ACHM = {};
+ACH_SERIES.forEach(function (s) { s.items.forEach(function (a) { ACH.push(a); ACHM[a.id] = a; }); });
+
+function achCtx() {
+  var st = stats(), tasks = S.tasks, cleanDays = 0, deadlineMet = 0;
+  tasks.forEach(function (t) { if (t.deadline) { var ks = Object.keys(t.done); if (ks.some(function (k) { return !isLateDone(t, t.done[k]); })) deadlineMet++; } });
+  Object.keys(st.c).forEach(function (k) { var o = occ(k); if (o.length >= 3 && o.every(function (t) { return isDone(t, k); })) cleanDays++; });
+  return {
+    created: tasks.length + S.log.length, done: st.total, late: st.late, high: st.byPri[2], best: st.best, bestDay: st.bestDay, level: lvl(st.xp).n,
+    early: st.early, night: st.night, activeDays: Object.keys(st.c).length, cleanDays: cleanDays, deadlineMet: deadlineMet,
+    timed: tasks.filter(function (t) { return t.start != null; }).length, repeating: tasks.filter(function (t) { return t.rep !== 'none'; }).length,
+    notes: tasks.filter(function (t) { return t.notes && t.notes.trim(); }).length
+  };
+}
+function evalAch() {   // unlocks anything newly earned and returns it
+  var c = achCtx(), nw = [];
+  ACH.forEach(function (a) { if (!S.ach[a.id] && a.cur(c) >= a.to) { S.ach[a.id] = Date.now(); nw.push(a); } });
+  return nw;
+}
+
+var sndOn = true; try { sndOn = localStorage.getItem('yuki.sound') !== '0'; } catch (e) {}
+var actx = null;
+function chime() {
+  if (!sndOn) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = actx || new AC(); var t0 = actx.currentTime;
+    [[659.25, 0], [880, .11], [1318.5, .22]].forEach(function (n) { var o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = n[0]; g.gain.setValueAtTime(0, t0 + n[1]); g.gain.linearRampToValueAtTime(.07, t0 + n[1] + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + n[1] + .4); o.connect(g); g.connect(actx.destination); o.start(t0 + n[1]); o.stop(t0 + n[1] + .45); });
+  } catch (e) {}
+}
+var KIND_T = { task: 'Advancement Made!', goal: 'Goal Reached!', challenge: 'Challenge Complete!' };
+function advToast(a, extra) {
+  var el = document.createElement('div'); el.className = 'advt k-' + a.kind;
+  el.innerHTML = '<span class="advi"><img class="ic" src="' + icon(a.ic) + '" alt=""></span><div><small>' + (extra || KIND_T[a.kind]) + '</small><b>' + esc(a.name) + '</b></div>';
+  $('advs').appendChild(el); chime();
+  setTimeout(function () { el.classList.add('out'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600); }, 5200);
+}
+function announce(list) {
+  if (!list.length) return;
+  if (list.length > 3) { var top = list[list.length - 1]; advToast({ name: list.length + ' advancements', ic: top.ic, kind: 'goal' }, 'Welcome back!'); return; }
+  list.forEach(function (a, i) { setTimeout(function () { advToast(a); }, i * 900); });
+}
+
+var achSel = null;
+function achStatus(a, c) { var cur = Math.min(a.cur(c), a.to); return { cur: cur, p: cur / a.to, got: S.ach[a.id] || 0 }; }
+function detHTML(id, c) {
+  var a = ACHM[id], s = achStatus(a, c), hid = a.secret && !s.got;
+  return '<div class="adi">' + (hid ? '<span class="q big">?</span>' : '<img class="ic big" src="' + icon(a.ic) + '" alt="">') + '</div><div class="adx"><b>' + (hid ? '???' : esc(a.name)) + '</b><p>' + (hid ? 'A secret advancement. Keep playing to find it.' : esc(a.desc)) + '</p>' +
+    (hid ? '' : '<div class="xpb sm"><i style="width:' + Math.round(s.p * 100) + '%"></i></div><small>' + (s.got ? 'Unlocked ' + new Date(s.got).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : s.cur + ' / ' + a.to)) + '</small></div>';
+}
+function achHTML() {
+  var c = achCtx(), got = ACH.filter(function (a) { return S.ach[a.id]; }).length, h = '', nxt = null, best = -1;
+  ACH.forEach(function (a) { var s = achStatus(a, c); if (!s.got && !a.secret && s.p > best) { best = s.p; nxt = a; } });
+  if (!achSel || !ACHM[achSel]) achSel = nxt ? nxt.id : ACH[0].id;
+  h += '<div class="ah"><div><div class="ah-t">Advancements</div><div class="xpt">' + got + ' of ' + ACH.length + ' unlocked</div></div><div class="xpb ah-b"><i style="width:' + Math.round(got / ACH.length * 100) + '%"></i></div><button class="btn ghost" id="sndBtn">Sound ' + (sndOn ? 'on' : 'off') + '</button></div>';
+  h += '<div class="ad" id="adet">' + detHTML(achSel, c) + '</div>';
+  if (nxt) h += '<p class="hint2">Next up: <button class="lnk" data-a="' + nxt.id + '">' + esc(nxt.name) + '</button> · ' + achStatus(nxt, c).cur + ' / ' + nxt.to + '</p>';
+  ACH_SERIES.forEach(function (sr) {
+    var n = sr.items.filter(function (a) { return S.ach[a.id]; }).length;
+    h += '<section class="as"><h4>' + sr.name + '<small>' + n + '/' + sr.items.length + '</small></h4><div class="ar">';
+    sr.items.forEach(function (a, i) {
+      var s = achStatus(a, c), hid = a.secret && !s.got;
+      if (i) h += '<span class="ac' + (S.ach[sr.items[i - 1].id] ? ' on' : '') + '"></span>';
+      h += '<button class="an k-' + a.kind + (s.got ? ' ok' : ' lk') + (a.id === achSel ? ' sel' : '') + '" data-a="' + a.id + '" title="' + (hid ? 'Secret' : esc(a.name)) + '">' + (hid ? '<span class="q">?</span>' : '<img class="ic" src="' + icon(a.ic) + '" alt="">') + (s.got || hid ? '' : '<i class="ap"><b style="width:' + Math.round(s.p * 100) + '%"></b></i>') + '</button>';
+    });
+    h += '</div></section>';
+  });
+  return h;
 }
 
 /* =====================================================================
@@ -171,20 +301,22 @@ function api(path, opt) {
   opt.headers = Object.assign({ 'content-type': 'application/json', 'x-app': '1' }, opt.headers || {});
   return fetch(path, opt);
 }
-function ck() { return 'yuki.cache.' + user; }
+function ck() { return 'yuki.cache.' + (user && user.id); }   // each account keeps its own offline copy
 function setSync(t, err) { var s = $('sync'); s.textContent = t; s.classList.toggle('err', !!err); }
 function cacheSave(unsynced) { try { localStorage.setItem(ck(), JSON.stringify({ rev: rev, data: S, dirty: !!unsynced })); } catch (e) {} }
 function persist() {
   ST = null; ver++; dirty = true;
+  var newly = evalAch();
   cacheSave(true);
   setSync('Saving…'); clearTimeout(pushTimer); pushTimer = setTimeout(push, 600);
+  announce(newly);
 }
 function push() {
   if (saving) { pushTimer = setTimeout(push, 300); return; }
   saving = true; var v = ver;
   api('/api/data', { method: 'PUT', body: JSON.stringify({ rev: rev, data: S }) }).then(function (r) {
     if (r.status === 401) { saving = false; toLogin('Your session ended. Please sign in again.'); return; }
-    if (r.status === 409) return r.json().then(function (j) { S = norm(j.data); rev = j.rev; dirty = false; saving = false; ST = null; render(); setSync('Saved'); toast('<div><b>Updated from another device</b></div>'); });
+    if (r.status === 409) return r.json().then(function (j) { var keepA = S.ach; S = norm(j.data); S.ach = Object.assign({}, S.ach, keepA); rev = j.rev; dirty = false; saving = false; ST = null; render(); setSync('Saved'); toast('<div><b>Updated from another device</b></div>'); });
     if (r.ok) return r.json().then(function (j) { rev = j.rev; saving = false; if (ver === v) { dirty = false; cacheSave(false); setSync('Saved'); } else push(); });
     saving = false;
     if (r.status === 503) setSync('Cloud storage not connected. Saved on this device only', true);
@@ -214,36 +346,26 @@ function loadData() {
 function toLogin(msg) {
   clearTimeout(pushTimer); dirty = false; saving = false; UN = [];
   user = null; document.body.classList.remove('booting'); closeEd(); closePop(true);
-  $('app').hidden = true; $('login').hidden = false; $('lerr').textContent = msg || ''; $('lp').value = '';
-  setTimeout(function () { $('lu').focus(); }, 50);
+  $('app').hidden = true; $('login').hidden = false; YukiAuth.show(msg);
 }
 function boot() {
-  api('/api/me').then(function (r) {
+  api('/api/auth/me').then(function (r) {
     if (!r.ok) { toLogin(r.status === 500 ? 'Server is not set up yet. Check the environment variables.' : ''); return; }
-    return r.json().then(function (j) { user = j.user; return start(); });
+    return r.json().then(function (j) { user = j.user; $('acct').textContent = '@' + user.username; $('acct').title = user.email; return start(); });
   }).catch(function () { toLogin('Can’t reach the server right now.'); });
 }
 function start() {
   return loadData().then(function () {
     $('login').hidden = true; $('app').hidden = false; document.body.classList.remove('booting');
+    var back = evalAch(); if (back.length) { persist(); announce(back); }   // earned before achievements existed
     render(true);
   }).catch(function () { toLogin(''); });
 }
-$('loginForm').addEventListener('submit', function (e) {
-  e.preventDefault();
-  var b = $('lgo'); b.disabled = true; $('lerr').textContent = '';
-  api('/api/login', { method: 'POST', body: JSON.stringify({ username: $('lu').value, password: $('lp').value }) }).then(function (r) {
-    return r.json().catch(function () { return {}; }).then(function (j) {
-      b.disabled = false;
-      if (r.ok) { boot(); } else { $('lerr').textContent = j.error || 'Could not sign in.'; $('lp').select(); }
-    });
-  }).catch(function () { b.disabled = false; $('lerr').textContent = 'Can’t reach the server right now.'; });
-});
 $('logout').onclick = function () {
   var b = this; b.disabled = true;
   // send unsaved changes first; only wipe this device's copy once they are safely in the cloud
   function finish(clear) {
-    api('/api/logout', { method: 'POST', body: '{}' }).catch(function () {}).then(function () {
+    api('/api/auth/logout', { method: 'POST', body: '{}' }).catch(function () {}).then(function () {
       if (clear) { try { localStorage.removeItem(ck()); } catch (e) {} }
       S = norm(null); toLogin(''); b.disabled = false;
     });
@@ -251,10 +373,14 @@ $('logout').onclick = function () {
   if (dirty) { clearTimeout(pushTimer); api('/api/data', { method: 'PUT', body: JSON.stringify({ rev: rev, data: S }) }).then(function (r) { finish(r.ok); }, function () { finish(false); }); }
   else finish(true);
 };
+$('acct').onclick = function () {
+  YukiAuth.account(user, { signedOut: function (msg, wipe) { if (wipe) { try { localStorage.removeItem(ck()); } catch (e) {} } clearTimeout(pushTimer); dirty = false; S = norm(null); toLogin(msg); } });
+};
+window.YukiApp = { boot: function () { boot(); } };
 window.addEventListener('pagehide', function () { if (dirty && user) { try { fetch('/api/data', { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-app': '1' }, body: JSON.stringify({ rev: rev, data: S }) }); } catch (e) {} } });
 document.addEventListener('visibilitychange', function () {
   if (document.hidden || !user || dirty || saving || ed || pq) return;
-  api('/api/data').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.rev > rev) { S = norm(j.data); rev = j.rev; ST = null; render(); } }).catch(function () {});
+  api('/api/data').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.rev > rev) { var kA = S.ach; S = norm(j.data); S.ach = Object.assign({}, S.ach, kA); rev = j.rev; ST = null; render(); } }).catch(function () {});
 });
 
 /* =====================================================================
@@ -264,7 +390,7 @@ var UN = [];
 function mark() { UN.push(JSON.stringify(S)); if (UN.length > 40) UN.shift(); }
 function undo() {
   if (!UN.length) return;
-  S = norm(JSON.parse(UN.pop())); persist(); render(); toast('<div><b>Undone</b></div>');
+  var keepAch = S.ach; S = norm(JSON.parse(UN.pop())); S.ach = Object.assign({}, S.ach, keepAch); persist(); render(); toast('<div><b>Undone</b></div>');
 }
 $('undo').onclick = undo;
 
@@ -274,7 +400,6 @@ $('wx').addEventListener('click', function (e) { var b = e.target.closest('[data
 $('sceneBtn').addEventListener('click', function () { YukiFX.toggleScene(); });
 function peek(on) { document.body.classList.toggle('peek', on === undefined ? !document.body.classList.contains('peek') : on); }
 $('peekBtn').addEventListener('click', function () { peek(); });
-$('worldsBtn').addEventListener('click', function () { YukiGames.open(); });
 addEventListener('keydown', function (e) { if (e.key === 'Escape') peek(false); });
 
 /* =====================================================================
@@ -364,7 +489,7 @@ $('pop').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.t
    Views
    ===================================================================== */
 var mode = 'month', cur = tk(), vm = parse(cur), qy = vm.getFullYear(), lastRender = '';
-try { var sm = localStorage.getItem('yuki.mode'); if (sm === 'week' || sm === 'day' || sm === 'quest' || sm === 'month') mode = sm; } catch (e) {}
+try { var sm = localStorage.getItem('yuki.mode'); if (sm === 'week' || sm === 'day' || sm === 'quest' || sm === 'month' || sm === 'ach') mode = sm; } catch (e) {}
 vm = new Date(vm.getFullYear(), vm.getMonth(), 1);
 
 function toggle(t, k) {
@@ -375,8 +500,8 @@ function toggle(t, k) {
   else { var c = tk(); t.done[c] = { t: Date.now() }; gave = c; }
   persist();
   if (gave) {
-    var it = dropFor(t.id, t.pri, gave), after = lvl(stats().xp).n;
-    toast('<img class="ic" src="' + icon(it) + '" alt=""><div><b>' + itemName(it) + ' found!</b><small>+' + XPV[t.pri] + ' XP</small></div>');
+    var after = lvl(stats().xp).n, late = isLateDone(t, t.done[gave]);
+    toast('<div><b>+' + XPV[t.pri] + ' XP</b><small>' + (late ? 'Late: XP only, not counted as activity' : 'Task completed') + '</small></div>');
     if (after > before) toast('<div><b>Level up!</b><small>You reached level ' + after + '</small></div>');
   }
   render();
@@ -443,7 +568,7 @@ function gridHTML(days) {
 function questHTML() {
   var st = stats(), L = lvl(st.xp), td = tk(), i, h = '';
   h += '<div class="qtop"><div class="lvl"><small>Level</small>' + L.n + '</div><div><div class="xpb"><i style="width:' + Math.round(L.p * 100) + '%"></i></div><div class="xpt">' + st.xp + ' XP · ' + (L.hi - st.xp) + ' to level ' + (L.n + 1) + '</div></div></div>';
-  h += '<div class="stats"><div class="stat"><b>' + st.total + '</b><small>Completed</small></div><div class="stat"><b>' + st.streak + '</b><small>Day streak</small></div><div class="stat"><b>' + st.best + '</b><small>Best streak</small></div><div class="stat"><b>' + st.bestDay + '</b><small>Best day</small></div></div>';
+  h += '<div class="stats"><div class="stat"><b>' + st.total + '</b><small>Completed' + (st.late ? ' (' + st.late + ' late)' : '') + '</small></div><div class="stat"><b>' + st.streak + '</b><small>Day streak</small></div><div class="stat"><b>' + st.best + '</b><small>Best streak</small></div><div class="stat"><b>' + st.bestDay + '</b><small>Best day</small></div></div>';
   var jan = new Date(qy, 0, 1), off = (jan.getDay() + 6) % 7, days = Math.round((new Date(qy + 1, 0, 1) - jan) / 86400000), weeks = Math.ceil((off + days) / 7), cells = '', mons = '';
   for (var w = 0; w < weeks; w++) for (var d = 0; d < 7; d++) {
     var idx = w * 7 + d - off;
@@ -454,11 +579,7 @@ function questHTML() {
   for (var m = 0; m < 12; m++) { var wk = Math.floor((off + Math.round((new Date(qy, m, 1) - jan) / 86400000)) / 7); mons += '<span style="grid-column:' + (wk + 1) + '">' + MONTHS[m].slice(0, 3) + '</span>'; }
   h += '<div class="qh">Activity</div><div class="heatw"><div class="heatin"><div class="hmon" style="grid-template-columns:repeat(' + weeks + ',1fr)">' + mons + '</div><div class="hday"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div><div class="heat" style="grid-template-columns:repeat(' + weeks + ',1fr)">' + cells + '</div></div></div>';
   h += '<div class="legend">Less <i class="hc"></i><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i> More</div>';
-  h += '<div class="qh">Chest</div><div class="chest">';
-  ITEMS.forEach(function (it) { var n = st.inv[it.id] || 0; h += '<div class="slot' + (n ? '' : ' empty') + '" title="' + it.name + ' · ' + it.how + '"><img class="ic" src="' + icon(it.id) + '" alt="">' + (n ? '<b>' + n + '</b>' : '') + '</div>'; });
-  h += '</div><div class="qh">Recent loot</div>';
-  if (!st.log.length) h += '<p class="none">Finish a task to find your first item.</p>';
-  st.log.slice(0, 8).forEach(function (l) { h += '<div class="loot"><img class="ic" src="' + icon(l.item) + '" alt=""><span>' + itemName(l.item) + ' · ' + esc(l.title) + '</span><small>' + sd(l.k) + '</small></div>'; });
+  h += '<p class="hint2">Tasks finished after their deadline still give XP, but they do not count as activity.</p>';
   h += '<div class="qh">Backup</div><div class="bk"><textarea class="fld" id="bk" rows="3" placeholder="Your backup appears here. Paste one here to restore."></textarea><div class="qb"><button class="btn" id="bkShow">Show backup</button><button class="btn" id="bkLoad">Restore</button></div></div>';
   return h;
 }
@@ -488,6 +609,7 @@ function titleFor() {
   if (mode === 'month') return MONTHS[vm.getMonth()] + '<span>' + vm.getFullYear() + '</span>';
   if (mode === 'week') { var w = weekDays(cur), a = parse(w[0]), b = parse(w[6]); return a.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' – ' + b.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '<span>' + b.getFullYear() + '</span>'; }
   if (mode === 'day') { var d = parse(cur); return d.toLocaleDateString('en-GB', { weekday: 'long' }) + '<span>' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + '</span>'; }
+  if (mode === 'ach') return 'Achievements<span>' + ACH.filter(function (a) { return S.ach[a.id]; }).length + '/' + ACH.length + '</span>';
   return 'Quest log<span>' + qy + '</span>';
 }
 function render(fresh) {
@@ -506,7 +628,9 @@ function render(fresh) {
       var want = first < 1440 ? first - 60 : (days.indexOf(tk()) >= 0 ? (new Date().getHours() - 1) * 60 : 7 * 60);
       tg.scrollTop = Math.max(0, want) / 60 * HP;
     }
-  } else { v.innerHTML = questHTML(); }
+  } else if (mode === 'ach') { v.innerHTML = achHTML(); }
+  else { v.innerHTML = questHTML(); }
+  document.querySelector('.nav').style.visibility = mode === 'ach' ? 'hidden' : '';
   lastRender = sig; renderAside();
 }
 
@@ -703,7 +827,7 @@ function delTask(mode_) {
   var r = ed.real; mark();
   if (mode_ === 'one') { r.skip = r.skip || []; if (r.skip.indexOf(ed.k) < 0) r.skip.push(ed.k); }
   else {
-    Object.keys(r.done).forEach(function (k) { S.log.push({ id: r.id, pri: r.pri, title: r.title, k: k, t: r.done[k].t || 0 }); });
+    Object.keys(r.done).forEach(function (k) { S.log.push({ id: r.id, pri: r.pri, title: r.title, k: k, t: r.done[k].t || 0, late: isLateDone(r, r.done[k]) }); });
     var i = S.tasks.indexOf(r); if (i >= 0) S.tasks.splice(i, 1);
   }
   persist(); closeEd(); render(); toast('<div><b>Task deleted</b></div>', { undo: true });
@@ -734,10 +858,16 @@ $('prev').onclick = function () { stepNav(-1); }; $('next').onclick = function (
 $('today').onclick = function () { goDate(tk()); qy = new Date().getFullYear(); closePop(true); render(true); };
 
 $('vw').addEventListener('click', function (e) {
+  if (mode === 'ach') {
+    var an = e.target.closest('[data-a]');
+    if (an) { achSel = an.dataset.a; $('adet').innerHTML = detHTML(achSel, achCtx()); Array.prototype.forEach.call($('vw').querySelectorAll('.an'), function (b) { b.classList.toggle('sel', b.dataset.a === achSel); }); return; }
+    if (e.target.closest('#sndBtn')) { sndOn = !sndOn; try { localStorage.setItem('yuki.sound', sndOn ? '1' : '0'); } catch (x) {} if (sndOn) chime(); render(); return; }
+    return;
+  }
   var c = e.target.closest('.chk');
   if (c) { var ch = c.closest('.chip'); if (ch) { var t0 = byId(ch.dataset.id); if (t0) toggle(t0, ch.dataset.k || cur); } return; }
   var chip = e.target.closest('.chip');
-  if (chip && mode !== 'quest') { var t = byId(chip.dataset.id); if (t) openEd(t, false, chip.dataset.k || cur); return; }
+  if (chip && mode !== 'quest' && mode !== 'ach') { var t = byId(chip.dataset.id); if (t) openEd(t, false, chip.dataset.k || cur); return; }
   var hd = e.target.closest('.ch');
   if (hd) { cur = hd.dataset.k; var p = parse(cur); vm = new Date(p.getFullYear(), p.getMonth(), 1); if (mode === 'week') render(); return; }
   var d = e.target.closest('.day');
@@ -793,9 +923,8 @@ document.addEventListener('keydown', function (e) {
   else if (k === 't') $('today').click();
   else if (k === 'c') cycleTheme();
   else if (k === 'b') YukiFX.toggleScene();
-  else if (k === 'g') YukiGames.open();
   else if (k === 'v' && document.body.classList.contains('scene-on')) peek();
-  else if (k === 'm') setMode('month'); else if (k === 'w') setMode('week'); else if (k === 'd') setMode('day'); else if (k === 'q') setMode('quest');
+  else if (k === 'm') setMode('month'); else if (k === 'w') setMode('week'); else if (k === 'd') setMode('day'); else if (k === 'q') setMode('quest'); else if (k === 'a') setMode('ach');
   else if (k === 'n') { e.preventDefault(); openEd(mkTask({ date: cur }), true, cur); }
 });
 var rzT = 0; window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(function () { if (user && (mode === 'week' || mode === 'day') && !ed && !pq) render(); }, 180); });
