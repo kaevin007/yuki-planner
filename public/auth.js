@@ -22,7 +22,7 @@ function emailOk(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
 function devNote(form, code) { var d = form.querySelector('[data-dev]'); if (!d) return; if (code) { d.innerHTML = 'Local test mode: no email was sent. Your code is <b>' + esc(code) + '</b>'; d.hidden = false; } else d.hidden = true; }
 
 function show(v, msg) {
-  cur = v;
+  cur = v; hidePasswords(root);
   Object.keys(forms).forEach(function (k) { forms[k].hidden = k !== v; say(forms[k], ''); });
   var tabs = $('atabs'); tabs.classList.toggle('off', v !== 'signin' && v !== 'signup');
   Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.v === v); });
@@ -92,7 +92,6 @@ Array.prototype.forEach.call(root.querySelectorAll('[data-resend]'), function (b
 root.addEventListener('click', function (e) {
   var go = e.target.closest('[data-go]'); if (go) { show(go.dataset.go); return; }
   var tab = e.target.closest('#atabs button'); if (tab) { show(tab.dataset.v); return; }
-  var eye = e.target.closest('[data-eye]'); if (eye) { var i = eye.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; eye.textContent = i.type === 'password' ? 'Show' : 'Hide'; }
 });
 field(forms.verify, 'code').addEventListener('input', function (e) { var v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v; });
 field(forms.reset, 'code').addEventListener('input', function (e) { var v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v; });
@@ -104,17 +103,30 @@ function setup(list) {
 }
 fetch('/api/auth/config', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { cfg = j || cfg; $('galt').hidden = !(cfg.google && (cur === 'signin' || cur === 'signup')); setup(cfg.problems); }).catch(function () {});
 
+/* ---- show / hide for every password box in the app (sign-in screens and the Account dialog) ---- */
+function pwBox(name, auto, placeholder) {
+  return '<span class="pw"><input class="fld" name="' + name + '" type="password" autocomplete="' + auto + '"' + (placeholder ? ' placeholder="' + placeholder + '"' : '') + '><button type="button" class="eye" data-eye aria-label="Show password">Show</button></span>';
+}
+document.addEventListener('click', function (e) {
+  var eye = e.target.closest('[data-eye]'); if (!eye) return;
+  var i = eye.parentNode.querySelector('input'); if (!i) return;
+  var show = i.type === 'password'; i.type = show ? 'text' : 'password'; eye.textContent = show ? 'Hide' : 'Show'; eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); i.focus();
+});
+function hidePasswords(scope) {   // never leave a password showing when you move to another screen
+  Array.prototype.forEach.call((scope || document).querySelectorAll('[data-eye]'), function (eye) { var i = eye.parentNode.querySelector('input'); if (i && i.type !== 'password') { i.type = 'password'; eye.textContent = 'Show'; eye.setAttribute('aria-label', 'Show password'); } });
+}
+
 /* ---- Account dialog ---- */
 function account(u, hooks) {
   var d = $('adlg'), pwFields = u.hasPassword
-    ? '<label>Current password<input class="fld" name="current" type="password" autocomplete="current-password"></label>' : '';
+    ? '<label>Current password' + pwBox('current', 'current-password') + '</label>' : '';
   d.innerHTML = '<div class="dlg-bg" data-a="close"></div><div class="dlg-box card" role="dialog" aria-label="Account">' +
     '<h2>Account</h2><div class="acc-id"><b>@' + esc(u.username) + '</b><small>' + (u.email ? esc(u.email) : 'No email on this account yet') + ' · ' + (u.google ? 'Google' + (u.hasPassword ? ' + password' : '') : 'Password') + '</small></div>' +
     '<form class="acc-sec" id="a-pw" novalidate><h3>' + (u.hasPassword ? 'Change password' : 'Add a password') + '</h3>' + pwFields +
-    '<label>New password<input class="fld" name="password" type="password" autocomplete="new-password" placeholder="8 or more characters"></label><p data-err class="err"></p><button class="btn" type="submit">' + (u.hasPassword ? 'Change password' : 'Save password') + '</button></form>' +
+    '<label>New password' + pwBox('password', 'new-password', '8 or more characters') + '</label><p data-err class="err"></p><button class="btn" type="submit">' + (u.hasPassword ? 'Change password' : 'Save password') + '</button></form>' +
     '<div class="acc-sec"><h3>Devices</h3><p class="note">Signs you out everywhere, including this device.</p><p data-err class="err" id="a-out-e"></p><button class="btn" type="button" data-a="outall">Sign out of all devices</button></div>' +
     '<form class="acc-sec danger" id="a-del" novalidate><h3>Delete account</h3><p class="note">This permanently deletes your account and all your tasks. It cannot be undone.</p>' +
-    (u.hasPassword ? '<label>Password<input class="fld" name="password" type="password" autocomplete="current-password"></label>' : '') +
+    (u.hasPassword ? '<label>Password' + pwBox('password', 'current-password') + '</label>' : '') +
     '<label>Type DELETE to confirm<input class="fld" name="confirm" autocomplete="off" spellcheck="false"></label><p data-err class="err"></p><button class="btn danger" type="submit">Delete my account</button></form>' +
     '<div class="dfoot"><span class="sp"></span><button class="btn" type="button" data-a="close">Close</button></div></div>';
   d.classList.add('on');
