@@ -145,6 +145,8 @@ label{position:relative;display:grid;gap:6px;font-family:var(--f2);font-size:10.
 .login .sub{text-align:center;margin:4px 0 18px}
 .login form{display:grid;gap:14px}
 .login form[hidden],.alt[hidden]{display:none}
+.setup{margin:0 0 14px;padding:10px 12px;font:13px/1.45 var(--fb);color:var(--text);background:rgba(255,196,60,.12);border:1px solid rgba(255,196,60,.45);border-radius:var(--r);text-align:left}
+.setup b{display:block;color:#ffd470;margin-bottom:4px}.setup ul{margin:0 0 6px 18px;padding:0}.setup li{margin:2px 0}.setup small{color:var(--muted);font-size:11.5px}
 .atabs{display:flex;gap:6px;margin:0 0 16px}
 .atabs button{flex:1;font-family:var(--f2);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:transparent;border:0;border-bottom:2px solid var(--edge-dk);padding:9px 4px;cursor:pointer;transition:color .15s,border-color .15s}
 .atabs button:hover{color:var(--text)}

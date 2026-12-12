@@ -15,11 +15,11 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/')) {
-    const parts = u.pathname.slice(5).split('/').filter(Boolean);   // "auth/login" -> ["auth","login"]
-    const name = (parts[0] || '').replace(/[^a-z]/g, '');
-    const file = path.join(__dirname, 'api', name + '.js');
-    if (!fs.existsSync(file)) { res.statusCode = 404; return res.end('not found'); }
-    req.query = Object.fromEntries(u.searchParams); if (parts[1]) req.query.action = parts[1];   // same as the Vercel rewrite
+    const parts = u.pathname.slice(5).split('/').filter(Boolean).map(p => p.replace(/[^a-z0-9_-]/gi, ''));   // "auth/login" -> ["auth","login"]
+    let file = path.join(__dirname, 'api', parts.join('/') + '.js'), query = Object.fromEntries(u.searchParams);
+    if (!fs.existsSync(file) && parts.length === 2) { file = path.join(__dirname, 'api', parts[0], '[action].js'); query.action = parts[1]; }   // dynamic route, like Vercel
+    if (!parts.length || !fs.existsSync(file)) { res.statusCode = 404; return res.end('not found'); }
+    req.query = query;
     try { return await require(file)(req, res); }
     catch (e) { console.error(e); res.statusCode = 500; return res.end('error'); }
   }

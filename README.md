@@ -15,8 +15,22 @@ No install step (no dependencies). Locally, tasks are saved to a `.data.json` fi
 **the 6-digit codes are printed in the terminal and shown on the page**, so you can try registration and
 "forgot password" without sending any real email.
 
+## Can't sign up or sign in? Read this first
+Open **`https://YOUR-SITE/api/auth/config`** in the browser. It lists what is still missing (database, session secret,
+email). The sign-in screen also shows the same list. The usual causes:
+
+* **"Email sending is not set up"**: signing up needs to email you a code, so the server needs an email account to send
+  from. Do step 4 below (Gmail takes about 5 minutes).
+* **Your old login (`APP_USER`) stopped working**: the first version had exactly one login, stored in the `APP_USER` and
+  `APP_PASS_HASH` environment variables. Accounts replaced that. Keep those two variables in place and sign in with the
+  same username and password as before: it turns into a normal account the first time, and your old tasks come with it.
+  (Set `LEGACY_EMAIL` to give that account an email too.) Once you have signed in once, you can delete both variables.
+* **"The database is not connected"**: connect Upstash Redis (step 2). **"SESSION_SECRET is missing"**: step 3.
+
+Run `npm run doctor` on your computer to check your settings, or `npm run doctor -- you@gmail.com` to also send a real test email.
+
 ## Put it online for other people (Vercel, about 20 minutes)
-You need four things. Do them in this order.
+Do these in order.
 
 1. **Code on GitHub, project on Vercel.** Push this folder to a new GitHub repository, then on vercel.com choose
    **Add New -> Project**, import it, Framework Preset **Other**, leave build settings empty, Deploy.
@@ -24,13 +38,15 @@ You need four things. Do them in this order.
    project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` automatically.
 3. **Session secret.** Run `npm run secret` and add the value as `SESSION_SECRET` under **Settings -> Environment Variables**.
 4. **Email, for the codes.** Pick one:
-   * **Resend** (recommended): create an account at resend.com, add and verify *your own domain* (it gives you a few DNS
-     records to paste where you bought the domain), create an API key. Set `RESEND_API_KEY` and
-     `EMAIL_FROM="Yuki Craft <no-reply@yourdomain.com>"`. Without a verified domain Resend only delivers to your own address.
-   * **Brevo** (works without owning a domain): create an account at brevo.com, verify one sender address, create an
-     API key (SMTP & API -> API keys). Set `BREVO_API_KEY` and `EMAIL_FROM` to that verified sender
-     (free plan: 300 emails a day; mail from a Gmail sender may land in spam).
-5. Redeploy (Deployments -> ... -> Redeploy). Open your `.vercel.app` address and create an account.
+   * **Your own Gmail (easiest, no domain):**
+     1. Go to your Google Account -> **Security** and switch on **2-Step Verification** (Google requires this first).
+     2. Open **myaccount.google.com/apppasswords**, create an app password called "Yuki Craft", and copy the 16 letters (no spaces).
+     3. In Vercel add `SMTP_USER` = `yourname@gmail.com` and `SMTP_PASS` = the 16 letters.
+     Gmail allows a few hundred emails a day, plenty for a start. The emails come from your Gmail address.
+   * **Resend** (best later, needs your own domain): verify the domain at resend.com, then set `RESEND_API_KEY` and
+     `EMAIL_FROM="Yuki Craft <no-reply@yourdomain.com>"`.
+   * **Brevo** (no domain): verify one sender at brevo.com, then set `BREVO_API_KEY` and `EMAIL_FROM` to that sender.
+5. **Redeploy** (Deployments -> ... -> Redeploy), then open `/api/auth/config`. `"problems": []` means you are ready. Create an account.
 
 ### Optional: "Continue with Google"
 1. Go to console.cloud.google.com, create a project, then **APIs & Services -> OAuth consent screen**
@@ -48,8 +64,9 @@ If Google says the redirect does not match, set `APP_URL=https://your-exact-addr
 |---|---|---|
 | `SESSION_SECRET` | yes | Signs session cookies and hashes codes. `npm run secret` makes one. Changing it signs everyone out. |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | yes (online) | The Upstash database. Added for you when you connect Upstash. |
-| `RESEND_API_KEY` or `BREVO_API_KEY` | yes (online) | Sends the codes. |
-| `EMAIL_FROM` | yes (online) | `Name <address>` the emails come from. |
+| `SMTP_USER` + `SMTP_PASS` (Gmail) or `RESEND_API_KEY` or `BREVO_API_KEY` | yes (online) | Sends the codes. |
+| `EMAIL_FROM` | no | `Name <address>` the emails come from. |
+| `APP_USER`, `APP_PASS_HASH`, `LEGACY_EMAIL` | no | Your old single login, if you still have it (see above). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Turns on the Google button. |
 | `APP_URL` | no | The site's public address, if it cannot be detected. |
 
@@ -82,9 +99,9 @@ arrows to move, `Ctrl/Cmd+Z` undo, `Esc` cancel or close.
 ```
 public/    the website: index.html, style.css, app.js (calendar, quests, achievements), auth.js (sign-in screens),
            fx.js (scene, snow, rain), theme.js, bg/ (your own video)
-api/       auth.js (every account action, one function), data.js (each user's tasks)
-lib/       store (database), users, auth (sessions), secure (passwords, codes), mail, validate, http
-scripts/   make-secret.js, claim-legacy.js
+api/       auth/[action].js (every account action, one function), data.js (each user's tasks)
+lib/       store (database), users, auth (sessions), secure (passwords, codes), mail (SMTP / Resend / Brevo), legacy, validate, http
+scripts/   make-secret.js, doctor.js (setup check), claim-legacy.js
 tests/     auth.test.js
 docs/      HOW-ACCOUNTS-WORK.md
 ```

@@ -96,3 +96,15 @@ carry a custom `x-app: 1` header, which a malicious website cannot add to a cros
 * **Email deliverability extras** (SPF/DKIM/DMARC) come from your email provider once you verify a domain.
 * **Backups.** Upstash keeps your data, but it is worth exporting it now and then.
 * **A privacy policy and terms** page. If real strangers will use this, you should have them.
+
+## The plan from here (what is built and what comes next)
+
+| Phase | What | State |
+|---|---|---|
+| 1 | Sign up with an email code, sign in, forgot password, Google sign-in, sessions, rate limits, delete account, your old login carried over | **built and tested** |
+| 2 | **Change your email** (a code is sent to the new address, the old one is told), **add an email** to the old account | next |
+| 3 | **Two-step sign-in**: after the password, a code is emailed (switch on/off in Account). Plus a list of your devices with "sign this one out" and an email when someone signs in from a new device | after that |
+| 4 | Passkeys (sign in with your fingerprint or phone), an owner dashboard, data export | later |
+
+Phase 1 is deliberately finished first so you can get in and see the app. The data model already has room for the rest
+(accounts can have no email yet, and every account has a session version for signing devices out).

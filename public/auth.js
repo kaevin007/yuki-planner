@@ -97,15 +97,19 @@ root.addEventListener('click', function (e) {
 field(forms.verify, 'code').addEventListener('input', function (e) { var v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v; });
 field(forms.reset, 'code').addEventListener('input', function (e) { var v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v; });
 
-/* ---- what the server supports (Google on/off, local test mode) ---- */
-fetch('/api/auth/config', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { cfg = j || cfg; $('galt').hidden = !(cfg.google && (cur === 'signin' || cur === 'signup')); }).catch(function () {});
+/* ---- what the server supports (Google on/off, local test mode) and anything the owner still has to set up ---- */
+function setup(list) {
+  var el = $('asetup'); if (!list || !list.length) { el.hidden = true; return; }
+  el.innerHTML = '<b>This site is not fully set up yet</b><ul>' + list.map(function (p) { return '<li>' + esc(p.text) + '</li>'; }).join('') + '</ul><small>Only the site owner can fix this. Details: open /api/auth/config</small>'; el.hidden = false;
+}
+fetch('/api/auth/config', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { cfg = j || cfg; $('galt').hidden = !(cfg.google && (cur === 'signin' || cur === 'signup')); setup(cfg.problems); }).catch(function () {});
 
 /* ---- Account dialog ---- */
 function account(u, hooks) {
   var d = $('adlg'), pwFields = u.hasPassword
     ? '<label>Current password<input class="fld" name="current" type="password" autocomplete="current-password"></label>' : '';
   d.innerHTML = '<div class="dlg-bg" data-a="close"></div><div class="dlg-box card" role="dialog" aria-label="Account">' +
-    '<h2>Account</h2><div class="acc-id"><b>@' + esc(u.username) + '</b><small>' + esc(u.email) + ' · ' + (u.google ? 'Google' + (u.hasPassword ? ' + password' : '') : 'Password') + '</small></div>' +
+    '<h2>Account</h2><div class="acc-id"><b>@' + esc(u.username) + '</b><small>' + (u.email ? esc(u.email) : 'No email on this account yet') + ' · ' + (u.google ? 'Google' + (u.hasPassword ? ' + password' : '') : 'Password') + '</small></div>' +
     '<form class="acc-sec" id="a-pw" novalidate><h3>' + (u.hasPassword ? 'Change password' : 'Add a password') + '</h3>' + pwFields +
     '<label>New password<input class="fld" name="password" type="password" autocomplete="new-password" placeholder="8 or more characters"></label><p data-err class="err"></p><button class="btn" type="submit">' + (u.hasPassword ? 'Change password' : 'Save password') + '</button></form>' +
     '<div class="acc-sec"><h3>Devices</h3><p class="note">Signs you out everywhere, including this device.</p><p data-err class="err" id="a-out-e"></p><button class="btn" type="button" data-a="outall">Sign out of all devices</button></div>' +

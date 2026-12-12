@@ -174,6 +174,56 @@ const post = (j, p, b, x) => call(j, 'POST', '/api/auth/' + p, b || {}, x), get 
     const r = await post(jar(), 'register', { email: 'bob@example.com', username: 'bob', password: 'bobs password 7' }); assert.strictEqual(r.status, 200);   // the name and email are free again
   });
 
+  quiet('\nEmail over SMTP (a fake mail server stands in for Gmail)');
+  const net = require('net'), mails = [];
+  const smtp = await new Promise(r => { const sv = net.createServer(sock => {
+    let st = 'cmd', data = '', buf = ''; sock.write('220 fake ready\r\n');
+    const line = l => {
+      if (st === 'data') { if (l === '.') { mails.push(data); data = ''; st = 'cmd'; sock.write('250 queued\r\n'); } else data += l.replace(/^\.\./, '.') + '\n'; return; }
+      if (st === 'user') { st = 'pass'; return sock.write('334 UGFzc3dvcmQ6\r\n'); }
+      if (st === 'pass') { st = 'cmd'; return sock.write(l === Buffer.from('app-pass-1234').toString('base64') ? '235 ok\r\n' : '535 bad credentials\r\n'); }
+      if (/^EHLO/.test(l)) sock.write('250 hi\r\n'); else if (/^AUTH LOGIN/.test(l)) { st = 'user'; sock.write('334 VXNlcm5hbWU6\r\n'); }
+      else if (/^(MAIL FROM|RCPT TO)/.test(l)) sock.write('250 ok\r\n'); else if (/^DATA/.test(l)) { st = 'data'; sock.write('354 go\r\n'); } else if (/^QUIT/.test(l)) { sock.write('221 bye\r\n'); sock.end(); } else sock.write('500 ?\r\n');
+    };
+    sock.on('data', d => { buf += d.toString(); let i; while ((i = buf.indexOf('\r\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 2); line(l); } });
+  }); sv.listen(0, '127.0.0.1', () => r(sv)); });
+  Object.assign(process.env, { SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.address().port), SMTP_SECURE: 'false', SMTP_USER: 'owner@gmail.com', SMTP_PASS: 'app-pass-1234' });
+  const codeFromMail = m => { const part = /Content-Type: text\/plain[^\n]*\n[^\n]*\n\n([\s\S]*?)--yuki/.exec(m)[1].replace(/\s/g, ''); return /\b(\d{6})\b/.exec(Buffer.from(part, 'base64').toString('utf8'))[1]; };
+  await t('a sign-up code is delivered by SMTP and works (no code leaks into the response)', async () => {
+    const r = await post(jar(), 'register', { email: 'dave@example.com', username: 'dave', password: 'daves long pass 3' }); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.devCode, undefined);
+    assert.strictEqual(mails.length, 1); assert.ok(/To: <dave@example.com>/.test(mails[0])); assert.ok(/From: .*<owner@gmail.com>/.test(mails[0]));
+    const j = jar(); assert.strictEqual((await post(j, 'verify', { email: 'dave@example.com', code: codeFromMail(mails[0]) })).status, 200); assert.strictEqual((await get(j, 'me')).data.user.username, 'dave');
+  });
+  await t('a wrong mail password is reported as a sending problem, not a crash', async () => {
+    process.env.SMTP_PASS = 'wrong'; const r = await post(jar(), 'register', { email: 'erin@example.com', username: 'erin', password: 'erins long pass 3' }); assert.strictEqual(r.status, 502); process.env.SMTP_PASS = 'app-pass-1234';
+  });
+  smtp.close(); ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS'].forEach(k => delete process.env[k]);
+
+  quiet('\nOld single-user login (from the first version)');
+  const store = require('../lib/store'), { hashPassword } = require('../lib/secure');
+  process.env.APP_USER = 'Ichiraku'; process.env.APP_PASS_HASH = await hashPassword('old-env-password-1');
+  await store.set('yuki:data:Ichiraku', { rev: 3, data: { v: 2, tasks: [{ id: 'old1', title: 'task from the old version', notes: '' }], log: [] } });
+  await t('nobody can register the old username before its owner signs in', async () => assert.strictEqual((await post(jar(), 'register', { email: 'x@example.com', username: 'ichiraku', password: 'sneaky long pass 1' })).status, 409));
+  const O = jar();
+  await t('the old username and password sign in, and tasks come along', async () => {
+    assert.strictEqual((await post(jar(), 'login', { identifier: 'ichiraku', password: 'wrong' })).status, 401);
+    const r = await post(O, 'login', { identifier: 'Ichiraku', password: 'old-env-password-1' }); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.user.username, 'ichiraku'); assert.strictEqual(r.data.user.email, null);
+    assert.strictEqual((await call(O, 'GET', '/api/data')).data.data.tasks[0].title, 'task from the old version');
+  });
+  await t('it is a normal account afterwards (works again, and with the env vars removed)', async () => {
+    assert.strictEqual((await post(jar(), 'login', { identifier: 'ichiraku', password: 'old-env-password-1' })).status, 200);
+    delete process.env.APP_USER; delete process.env.APP_PASS_HASH;
+    assert.strictEqual((await post(jar(), 'login', { identifier: 'ichiraku', password: 'old-env-password-1' })).status, 200);
+    assert.strictEqual((await post(jar(), 'login', { identifier: 'ichiraku', password: 'nope nope nope' })).status, 401);
+  });
+
+  quiet('\nSetup report');
+  await t('/api/auth/config tells the owner what is missing on a live site', async () => {
+    process.env.VERCEL = '1'; const r = await get(jar(), 'config'); delete process.env.VERCEL;
+    const codes = r.data.problems.map(p => p.code); assert.ok(codes.includes('mail') && codes.includes('db'), codes.join());
+    const ok = await get(jar(), 'config'); assert.deepStrictEqual(ok.data.problems, []);
+  });
+
   server.close();
   quiet('\n' + n + ' passed, ' + bad + ' failed\n');
   process.exit(bad ? 1 : 0);

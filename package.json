@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node dev-server.js",
     "test": "node tests/auth.test.js",
-    "secret": "node scripts/make-secret.js"
+    "secret": "node scripts/make-secret.js",
+    "doctor": "node scripts/doctor.js"
   },
   "engines": {
     "node": ">=18"
