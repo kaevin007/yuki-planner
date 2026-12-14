@@ -374,9 +374,10 @@ $('logout').onclick = function () {
   else finish(true);
 };
 $('acct').onclick = function () {
-  YukiAuth.account(user, { signedOut: function (msg, wipe) { if (wipe) { try { localStorage.removeItem(ck()); } catch (e) {} } clearTimeout(pushTimer); dirty = false; S = norm(null); toLogin(msg); } });
+  YukiAuth.account(user, { changed: function (nu) { user = nu; $('acct').textContent = '@' + nu.username; $('acct').title = nu.email || ''; }, signedOut: function (msg, wipe) { if (wipe) { try { localStorage.removeItem(ck()); } catch (e) {} } clearTimeout(pushTimer); dirty = false; S = norm(null); toLogin(msg); } });
 };
 window.YukiApp = { boot: function () { boot(); } };
+if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });   // lets the app install and open offline
 window.addEventListener('pagehide', function () { if (dirty && user) { try { fetch('/api/data', { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-app': '1' }, body: JSON.stringify({ rev: rev, data: S }) }); } catch (e) {} } });
 document.addEventListener('visibilitychange', function () {
   if (document.hidden || !user || dirty || saving || ed || pq) return;

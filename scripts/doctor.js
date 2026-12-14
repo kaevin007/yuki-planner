@@ -16,6 +16,8 @@ const ok = t => console.log('  [ok]      ' + t), bad = t => console.log('  [MISS
   if (p === 'console') info('Email: no provider set. Codes are only printed in the terminal. Fine locally, NOT enough online.');
   else if (mail.ready()) ok('Email provider: ' + p); else { bad('Email provider "' + p + '" is missing its keys'); problems++; }
   if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) ok('Google sign-in is configured'); else info('Google sign-in is off (optional)');
+  if (process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET) ok('Bot protection (Cloudflare Turnstile) is on'); else info('Bot protection is OFF. Recommended before you share the link: add TURNSTILE_SITE_KEY and TURNSTILE_SECRET (free).');
+  if (process.env.CONTACT_EMAIL || process.env.LEGACY_EMAIL || process.env.SMTP_USER) ok('Contact address for the Privacy Policy: ' + (process.env.CONTACT_EMAIL || process.env.LEGACY_EMAIL || process.env.SMTP_USER)); else info('Set CONTACT_EMAIL so the Privacy Policy shows who to write to.');
   if (legacy.on()) info('Your old login (' + process.env.APP_USER + ') is still active and will be turned into a normal account the first time you use it');
   const to = process.argv[2];
   if (to) {

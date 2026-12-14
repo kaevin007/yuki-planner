@@ -48,6 +48,17 @@ Do these in order.
    * **Brevo** (no domain): verify one sender at brevo.com, then set `BREVO_API_KEY` and `EMAIL_FROM` to that sender.
 5. **Redeploy** (Deployments -> ... -> Redeploy), then open `/api/auth/config`. `"problems": []` means you are ready. Create an account.
 
+### Before you share the link: bot protection and your contact address
+Every sign-up sends an email from your Gmail (a few hundred a day at most), so a bot could use that up. A free
+**Cloudflare Turnstile** check on the sign-up and forgot-password forms prevents that.
+1. Create a free account at **dash.cloudflare.com**, open **Turnstile** in the left menu, and press **Add widget**.
+2. Name it `Yuki Craft`, add your site's address under **Hostnames** (for example `yuki-craft.vercel.app`; add `localhost` to test locally), choose **Managed**, and Create.
+3. Copy the **Site Key** and the **Secret Key** into Vercel as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`.
+4. Add `CONTACT_EMAIL` (the address people can write to; it is shown on the Privacy and Terms pages). Redeploy.
+The check appears by itself once both keys are set, and the Privacy and Terms pages are live at `/privacy.html` and `/terms.html`.
+They are plain-language templates describing what this app does; read them, adjust them to your situation and country,
+and have them reviewed if you collect people's data seriously. They are not legal advice.
+
 ### Optional: "Continue with Google"
 1. Go to console.cloud.google.com, create a project, then **APIs & Services -> OAuth consent screen**
    (type External, fill in the app name and your email; add your own Gmail under *Test users* while it is in testing).
@@ -67,6 +78,8 @@ If Google says the redirect does not match, set `APP_URL=https://your-exact-addr
 | `SMTP_USER` + `SMTP_PASS` (Gmail) or `RESEND_API_KEY` or `BREVO_API_KEY` | yes (online) | Sends the codes. |
 | `EMAIL_FROM` | no | `Name <address>` the emails come from. |
 | `APP_USER`, `APP_PASS_HASH`, `LEGACY_EMAIL` | no | Your old single login, if you still have it (see above). |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | recommended | Turns on the Cloudflare bot check (sign-up, forgot password). |
+| `CONTACT_EMAIL` | recommended | Contact address shown on the Privacy and Terms pages. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Turns on the Google button. |
 | `APP_URL` | no | The site's public address, if it cannot be detected. |
 
@@ -76,6 +89,11 @@ The old version stored your tasks under your old username. Register an account h
 node scripts/claim-legacy.js <old username> <your account email>
 ```
 (with the same `KV_...` variables in your `.env` as your deployment) and your tasks are copied to the new account.
+
+## What each person can do in Account
+Change email (a code goes to the new address), change or add a password, **two-step sign-in** (after the password,
+a code is emailed; switch it on or off), sign out of all devices, **download all their data**, install the app on their
+phone, delete the account. Important changes (password, email, two-step) also send a heads-up email.
 
 ## How it works
 Read **[docs/HOW-ACCOUNTS-WORK.md](docs/HOW-ACCOUNTS-WORK.md)**: where users live, why passwords are hashed, how the
@@ -97,8 +115,9 @@ arrows to move, `Ctrl/Cmd+Z` undo, `Esc` cancel or close.
 
 ## Project layout
 ```
-public/    the website: index.html, style.css, app.js (calendar, quests, achievements), auth.js (sign-in screens),
-           fx.js (scene, snow, rain), theme.js, bg/ (your own video)
+public/    the website: index.html, style.css, app.js (calendar, quests, achievements), auth.js (sign-in screens and
+           Account), fx.js (scene, snow, rain), theme.js, privacy.html + terms.html, manifest + sw.js + icons (installable app),
+           bg/ (your own video)
 api/       auth/[action].js (every account action, one function), data.js (each user's tasks)
 lib/       store (database), users, auth (sessions), secure (passwords, codes), mail (SMTP / Resend / Brevo), legacy, validate, http
 scripts/   make-secret.js, doctor.js (setup check), claim-legacy.js

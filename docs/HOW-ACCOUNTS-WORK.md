@@ -97,14 +97,45 @@ carry a custom `x-app: 1` header, which a malicious website cannot add to a cros
 * **Backups.** Upstash keeps your data, but it is worth exporting it now and then.
 * **A privacy policy and terms** page. If real strangers will use this, you should have them.
 
-## The plan from here (what is built and what comes next)
+## Two-step sign-in (optional, per person)
+
+Turn it on in Account (you confirm with a code first). From then on, a correct password is not enough: the server
+holds the sign-in "pending", emails a 6-digit code to the account's address, and only creates the session cookie after
+you enter it. Codes last 10 minutes, work once, and 5 wrong tries cancel that sign-in. "Sign in with Google" skips this
+step because Google has its own checks. Turning it off needs a code too, so someone sitting at your unlocked laptop
+cannot quietly switch it off.
+
+## Changing your email
+
+You enter the new address (plus your password), and the code goes to the **new** address, so you prove you can read it
+before anything changes. The old address is told about the change afterwards, which is how a hijacked account gets noticed.
+The old address becomes free for anyone to use again.
+
+## The human check
+
+Cloudflare Turnstile is a small widget on the sign-up and forgot-password forms. The page gets a one-time token from
+Cloudflare; our server sends it to Cloudflare to confirm it is genuine before doing anything (and refuses if Cloudflare
+cannot be reached). Without it, a script could ask for thousands of sign-up emails and burn your daily email allowance.
+
+## What we keep for the legal side
+
+When an account is created we store which version of the Terms and Privacy Policy was accepted, and when. If you change
+the policies in a way people should re-accept, raise `TERMS_V` in `lib/policy.js`.
+
+## Status of the plan
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Sign up with an email code, sign in, forgot password, Google sign-in, sessions, rate limits, delete account, your old login carried over | **built and tested** |
-| 2 | **Change your email** (a code is sent to the new address, the old one is told), **add an email** to the old account | next |
-| 3 | **Two-step sign-in**: after the password, a code is emailed (switch on/off in Account). Plus a list of your devices with "sign this one out" and an email when someone signs in from a new device | after that |
-| 4 | Passkeys (sign in with your fingerprint or phone), an owner dashboard, data export | later |
+| 1 | Sign up with an email code, sign in, forgot password, Google sign-in, sessions, rate limits, delete account, your old login carried over | built and tested |
+| 2 | Change / add email | built and tested |
+| 3 | Two-step sign-in by emailed code, security emails, download my data | built and tested |
+| 4 | Bot protection, Terms and Privacy pages, installable app | built (Turnstile needs your keys) |
+| 5 | A list of your signed-in devices with "sign this one out", passkeys, an owner dashboard | later |
 
-Phase 1 is deliberately finished first so you can get in and see the app. The data model already has room for the rest
-(accounts can have no email yet, and every account has a session version for signing devices out).
+## What is still not built (honest list)
+
+* A device list (you can sign out of **all** devices, not one at a time).
+* Passkeys (sign in with a fingerprint) and authenticator-app codes.
+* Invite-only sign-up and an admin panel (to remove a user by hand, delete their keys in Upstash).
+* Email deliverability extras (SPF/DKIM/DMARC), which come with a custom domain and Resend.
+* Backups beyond "Download my data" and what Upstash keeps.

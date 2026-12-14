@@ -11,6 +11,7 @@ global.fetch = async (url, opt) => {                                           /
     const id = 'x.' + Buffer.from(JSON.stringify(googleClaims)).toString('base64url') + '.y';
     return { ok: !!googleClaims, json: async () => ({ id_token: id }) };
   }
+  if (String(url).includes('turnstile/v0/siteverify')) { const ok = new URLSearchParams(String(opt.body)).get('response') === 'good-token'; return { ok: true, json: async () => ({ success: ok }) }; }
   return realFetch(url, opt);
 };
 const quiet = console.log; console.log = () => {};                              // hide the "email" the dev mailer prints
@@ -32,7 +33,7 @@ async function call(j, method, p, body, extra) {
   j.eat(res); let data = {}; try { data = await res.json(); } catch (e) {}
   return { status: res.status, data, res };
 }
-const post = (j, p, b, x) => call(j, 'POST', '/api/auth/' + p, b || {}, x), get = (j, p) => call(j, 'GET', '/api/auth/' + p);
+const post = (j, p, b, x) => call(j, 'POST', '/api/auth/' + p, p === 'register' && b && b.agree === undefined ? Object.assign({ agree: true }, b) : (b || {}), x), get = (j, p) => call(j, 'GET', '/api/auth/' + p);
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); base = 'http://127.0.0.1:' + server.address().port;
@@ -49,6 +50,7 @@ const post = (j, p, b, x) => call(j, 'POST', '/api/auth/' + p, b || {}, x), get 
   await t('refuses requests without the x-app header (CSRF guard)', async () => {
     const res = await fetch(base + '/api/auth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); assert.strictEqual(res.status, 400);
   });
+  await t('sign-up needs the Terms / age box ticked', async () => assert.strictEqual((await post(anon, 'register', { email: 'zed@example.com', username: 'zed', password: 'zeds long pass 4', agree: false })).status, 400));
   await t('register sends a code and creates NO account yet', async () => {
     const r = await post(A, 'register', { email: 'Alice@Example.com', username: 'Alice', password: 'correct horse 1' });
     assert.strictEqual(r.status, 200); assert.ok(/^\d{6}$/.test(r.data.devCode)); codeA = r.data.devCode;
@@ -104,6 +106,10 @@ const post = (j, p, b, x) => call(j, 'POST', '/api/auth/' + p, b || {}, x), get 
   });
   let resetCode;
   await t('forgot sends a code to a real account', async () => { const r = await post(anon, 'forgot', { email: 'alice@example.com' }); assert.ok(/^\d{6}$/.test(r.data.devCode)); resetCode = r.data.devCode; });
+  await t('"send a new code" on the reset screen gives a fresh working code', async () => {
+    const r = await post(anon, 'forgot-resend', { email: 'alice@example.com' }); assert.strictEqual(r.status, 200); assert.ok(/^\d{6}$/.test(r.data.devCode)); resetCode = r.data.devCode;
+    assert.strictEqual((await post(anon, 'forgot-resend', { email: 'nobody@example.com' })).data.devCode, undefined);
+  });
   await t('reset rejects a wrong code and a weak password', async () => {
     assert.strictEqual((await post(anon, 'reset', { email: 'alice@example.com', code: resetCode === '000000' ? '111111' : '000000', password: 'brand new pass 2' })).status, 400);
     assert.strictEqual((await post(anon, 'reset', { email: 'alice@example.com', code: resetCode, password: 'short' })).status, 400);
@@ -222,6 +228,92 @@ const post = (j, p, b, x) => call(j, 'POST', '/api/auth/' + p, b || {}, x), get 
     process.env.VERCEL = '1'; const r = await get(jar(), 'config'); delete process.env.VERCEL;
     const codes = r.data.problems.map(p => p.code); assert.ok(codes.includes('mail') && codes.includes('db'), codes.join());
     const ok = await get(jar(), 'config'); assert.deepStrictEqual(ok.data.problems, []);
+  });
+
+  quiet('\nHuman check (Cloudflare Turnstile)');
+  await t('with the keys set, sign-up and forgot-password need a valid token', async () => {
+    Object.assign(process.env, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET: 'sec' });
+    assert.strictEqual((await get(jar(), 'config')).data.turnstile, 'site');
+    const body = { email: 'tina@example.com', username: 'tina', password: 'tinas long pass 8' };
+    assert.strictEqual((await post(jar(), 'register', body)).status, 400);
+    assert.strictEqual((await post(jar(), 'register', Object.assign({ ts: 'bad-token' }, body))).status, 400);
+    assert.strictEqual((await post(jar(), 'register', Object.assign({ ts: 'good-token' }, body))).status, 200);
+    assert.strictEqual((await post(jar(), 'forgot', { email: 'tina@example.com' })).status, 400);
+    assert.strictEqual((await post(jar(), 'forgot', { email: 'tina@example.com', ts: 'good-token' })).status, 200);
+    delete process.env.TURNSTILE_SITE_KEY; delete process.env.TURNSTILE_SECRET;
+    assert.strictEqual((await get(jar(), 'config')).data.turnstile, null);
+  });
+
+  quiet('\nChange email');
+  async function signup(email, name, pw) { const j = jar(), r = await post(j, 'register', { email, username: name, password: pw }); await post(j, 'verify', { email, code: r.data.devCode }); return j; }
+  const F = await signup('frank@example.com', 'frank', 'franks long pass 6');
+  await t('needs your password, then a code sent to the NEW address', async () => {
+    assert.strictEqual((await post(F, 'email-start', { email: 'frank2@example.com', password: 'wrong' })).status, 403);
+    assert.strictEqual((await post(F, 'email-start', { email: 'nope', password: 'franks long pass 6' })).status, 400);
+    const r = await post(F, 'email-start', { email: 'frank2@example.com', password: 'franks long pass 6' }); assert.strictEqual(r.status, 200); assert.ok(/^\d{6}$/.test(r.data.devCode));
+    assert.strictEqual((await post(F, 'email-confirm', { code: r.data.devCode === '000000' ? '111111' : '000000' })).status, 400);
+    const ok = await post(F, 'email-confirm', { code: r.data.devCode }); assert.strictEqual(ok.status, 200); assert.strictEqual(ok.data.user.email, 'frank2@example.com');
+  });
+  await t('the new address signs in, the old one is free again', async () => {
+    assert.strictEqual((await post(jar(), 'login', { identifier: 'frank2@example.com', password: 'franks long pass 6' })).status, 200);
+    assert.strictEqual((await post(jar(), 'login', { identifier: 'frank@example.com', password: 'franks long pass 6' })).status, 401);
+    assert.strictEqual((await post(jar(), 'register', { email: 'frank@example.com', username: 'frank_b', password: 'franks long pass 6' })).data.devCode.length, 6);
+  });
+  await t('an address that belongs to someone else gets no code and the same answer', async () => {
+    const r = await post(F, 'email-start', { email: 'alice@example.com', password: 'franks long pass 6' }); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.devCode, undefined);
+    assert.strictEqual((await post(F, 'email-confirm', { code: '123456' })).status, 400);
+  });
+  await t('your old account (no email yet) can add one, and then use forgot password', async () => {
+    const r = await post(O, 'email-start', { email: 'ichi@example.com', password: 'old-env-password-1' }); assert.strictEqual(r.status, 200);
+    assert.strictEqual((await post(O, 'email-confirm', { code: r.data.devCode })).data.user.email, 'ichi@example.com');
+    assert.ok((await post(jar(), 'forgot', { email: 'ichi@example.com' })).data.devCode);
+  });
+
+  quiet('\nTwo-step sign-in (email code)');
+  let tfTok, tfCode;
+  await t('turning it on needs the password and a code from your email', async () => {
+    assert.strictEqual((await post(F, 'twofa-start', { enable: true, password: 'wrong' })).status, 403);
+    const r = await post(F, 'twofa-start', { enable: true, password: 'franks long pass 6' }); assert.strictEqual(r.status, 200);
+    assert.strictEqual((await post(F, 'twofa-confirm', { code: r.data.devCode === '000000' ? '111111' : '000000' })).status, 400);
+    assert.strictEqual((await post(F, 'twofa-confirm', { code: r.data.devCode })).data.user.twofa, true);
+  });
+  await t('then a correct password alone no longer signs you in', async () => {
+    const L = jar(), r = await post(L, 'login', { identifier: 'frank', password: 'franks long pass 6' });
+    assert.strictEqual(r.status, 200); assert.strictEqual(r.data.step, '2fa'); assert.ok(r.data.hint.includes('***')); assert.strictEqual(L.c.yuki_session, undefined); assert.strictEqual((await get(L, 'me')).status, 401);
+    tfTok = r.data.token; tfCode = r.data.devCode;
+  });
+  await t('a wrong code fails, the right one signs in, and it works only once', async () => {
+    const L = jar();
+    assert.strictEqual((await post(L, 'login2', { token: tfTok, code: tfCode === '000000' ? '111111' : '000000' })).status, 400);
+    assert.strictEqual((await post(L, 'login2', { token: tfTok, code: tfCode })).status, 200); assert.strictEqual((await get(L, 'me')).data.user.username, 'frank');
+    assert.strictEqual((await post(jar(), 'login2', { token: tfTok, code: tfCode })).status, 400);
+    assert.strictEqual((await post(jar(), 'login2', { token: 'x'.repeat(30), code: '123456' })).status, 400);
+  });
+  await t('five wrong codes cancel that sign-in, and "send again" gives a fresh code', async () => {
+    const r = await post(jar(), 'login', { identifier: 'frank', password: 'franks long pass 6' }), wrong = r.data.devCode === '123456' ? '654321' : '123456';
+    for (let i = 0; i < 5; i++) await post(jar(), 'login2', { token: r.data.token, code: wrong });
+    assert.strictEqual((await post(jar(), 'login2', { token: r.data.token, code: r.data.devCode })).status, 429);
+    const r2 = await post(jar(), 'login', { identifier: 'frank', password: 'franks long pass 6' }), re = await post(jar(), 'login2-resend', { token: r2.data.token });
+    assert.strictEqual(re.status, 200); assert.notStrictEqual(re.data.devCode, undefined);
+    const L = jar(); assert.strictEqual((await post(L, 'login2', { token: r2.data.token, code: re.data.devCode })).status, 200);
+  });
+  await t('turning it off also needs a code, then password-only sign-in works again', async () => {
+    const r = await post(F, 'twofa-start', { enable: false, password: 'franks long pass 6' }); assert.strictEqual(r.status, 200);
+    assert.strictEqual((await post(F, 'twofa-confirm', { code: r.data.devCode })).data.user.twofa, false);
+    const L = jar(); assert.strictEqual((await post(L, 'login', { identifier: 'frank', password: 'franks long pass 6' })).data.step, undefined); assert.strictEqual((await get(L, 'me')).status, 200);
+  });
+  await t('without the password nobody can switch it on or off for you (even with your session)', async () => {
+    assert.strictEqual((await post(F, 'twofa-start', { enable: true })).status, 403);
+    assert.strictEqual((await post(jar(), 'twofa-start', { enable: true, password: 'x' })).status, 401);   // not signed in at all
+  });
+
+  quiet('\nDownload my data');
+  await t('export returns only your own data, as a download', async () => {
+    await call(F, 'PUT', '/api/data', { rev: 0, data: { v: 2, tasks: [{ id: 'f1', title: 'frank task', notes: '' }], log: [], ach: { first: 1 } } });
+    const r = await get(F, 'export'); assert.strictEqual(r.status, 200); assert.ok(/attachment/.test(r.res.headers.get('content-disposition')));
+    assert.strictEqual(r.data.account.username, 'frank'); assert.strictEqual(r.data.calendar.tasks[0].title, 'frank task'); assert.strictEqual(JSON.stringify(r.data).includes('alice task'), false);
+    assert.ok(!JSON.stringify(r.data).includes('scrypt$'));                                   // never the password hash
+    assert.strictEqual((await get(jar(), 'export')).status, 401);
   });
 
   server.close();
