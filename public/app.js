@@ -409,7 +409,8 @@ addEventListener('keydown', function (e) { if (e.key === 'Escape') peek(false); 
 var THEMES = {
   ember: { name: 'Ember', meta: '#110b07' },
   midnight: { name: 'Midnight', meta: '#03060f' },
-  carbon: { name: 'Carbon', meta: '#0a0a0b' }
+  carbon: { name: 'Carbon', meta: '#0a0a0b' },
+  daylight: { name: 'Daylight', meta: '#e8edf3' }
 };
 function hasTheme(t) { return Object.prototype.hasOwnProperty.call(THEMES, t); }
 var theme = 'ember';

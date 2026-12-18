@@ -18,7 +18,8 @@ var theme = document.documentElement.getAttribute('data-theme') || 'ember';
 var COLORS = {
   ember: { snow: '255,240,222', rain: '178,200,232' },
   midnight: { snow: '210,226,255', rain: '120,160,235' },
-  carbon: { snow: '236,236,242', rain: '170,176,190' }
+  carbon: { snow: '236,236,242', rain: '170,176,190' },
+  daylight: { snow: '255,255,255', rain: '66,98,148', rim: '172,196,228' }   // white flakes get a cool rim so they show on a bright sky
 };
 
 /* =====================================================================
@@ -43,9 +44,11 @@ function mkSprites() {
   SL.forEach(function (l) {
     var s = Math.ceil(l.r * 2 + 2), cv = document.createElement('canvas'); cv.width = cv.height = s;
     var x = cv.getContext('2d'), g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    var rim = COLORS[theme].rim;
     g.addColorStop(0, 'rgba(' + c + ',' + (l.soft ? .85 : 1) + ')');
-    g.addColorStop(l.soft ? .4 : .5, 'rgba(' + c + ',' + (l.soft ? .5 : .85) + ')');
-    g.addColorStop(1, 'rgba(' + c + ',0)');
+    g.addColorStop(l.soft ? .4 : .5, 'rgba(' + c + ',' + (l.soft ? .6 : .9) + ')');
+    if (rim) g.addColorStop(.78, 'rgba(' + rim + ',.55)');
+    g.addColorStop(1, 'rgba(' + (rim || c) + ',0)');
     x.fillStyle = g; x.fillRect(0, 0, s, s); spr.push(cv);
   });
 }
@@ -162,6 +165,13 @@ var PAL = {
     snow: '#c4c4cc', snow2: '#9a9aa4', dirt: '#1d1d21', dirt2: '#141417',
     log1: '#4a4038', log2: '#332c26', roof: '#25252a', roofsn: '#dcdce2', smoke: '200,200,210',
     hero: { jacket: '#d8d8de', jacketD: '#a8a8b0', pants: '#2c2c33', pantsD: '#1f1f25', skin: '#d9a47a', hair: '#2a2420', hat: '#9a9aa4', scarf: '#f0b24a' }
+  },
+  daylight: {   // a bright, cold, snowy morning
+    day: true, sky: ['#5aa5e6', '#a9d6f6', '#f4e6cf'], star: '#ffffff', moon: '#ffc93a', moon2: '#ffe98a',
+    m1: '#9db8d6', cap1: '#f7fafd', m2: '#7b9abc', cap2: '#eef4fa', t1: '#3d7a5a', t2: '#2a5a42', tsn: '#ffffff',
+    snow: '#f7fafd', snow2: '#d2dfec', dirt: '#9a7a58', dirt2: '#7a5e42',
+    log1: '#a06e3c', log2: '#7e5128', roof: '#8a4e3c', roofsn: '#ffffff', smoke: '112,126,146',
+    hero: { jacket: '#d9452c', jacketD: '#a8321f', pants: '#3a4a7a', pantsD: '#2a3560', skin: '#e0a67c', hair: '#4a3220', hat: '#f4f4f6', scarf: '#f0b24a' }
   }
 };
 
@@ -169,7 +179,7 @@ var SH = 200, SW = 356, B = 163, gy0 = 160;
 var cv = $('sceneCv'), sg = cv.getContext('2d');
 var bk = document.createElement('canvas'), bgc = bk.getContext('2d');       // baked background (drawn once)
 var fk = document.createElement('canvas'), fgc = fk.getContext('2d');       // baked foreground trees (drawn over the wanderer)
-var Lc = { win: [] }, twinkle = [], smoke = [], sparks = [], smokeT = 0;
+var Lc = { win: [] }, twinkle = [], smoke = [], sparks = [], clouds = [], smokeT = 0;
 var hero = { x: 60, dir: 1, face: 1, ph: 0, pause: 0, seen: false };
 var built = false;
 
@@ -194,8 +204,14 @@ function buildScene() {
   // sky
   var s0 = hex(P.sky[0]), s1 = hex(P.sky[1]), s2 = hex(P.sky[2]);
   for (y = 0; y < gy0 + 8; y += 2) { var t = y / gy0; c.fillStyle = rgbs(t < .62 ? mixc(s0, s1, t / .62) : mixc(s1, s2, Math.min(1, (t - .62) / .38))); c.fillRect(0, y, SW, 2); }
-  // stars
-  twinkle = []; var sc = hex(P.star);
+  twinkle = [];
+  if (P.day) {                                                         // a square sun with a warm halo
+    var sx0 = Math.round(SW * .78), sy0 = 8;
+    for (i = 6; i >= 1; i--) { c.fillStyle = 'rgba(255,214,110,' + (.05 * (7 - i)) + ')'; c.fillRect(sx0 - i * 5, sy0 - i * 5, 16 + i * 10, 16 + i * 10); }
+    c.fillStyle = P.moon; c.fillRect(sx0, sy0, 16, 16); c.fillStyle = P.moon2; c.fillRect(sx0 + 3, sy0 + 3, 10, 10); c.fillStyle = '#ffffff'; c.fillRect(sx0 + 5, sy0 + 5, 4, 4);
+    clouds = []; for (i = 0; i < 6; i++) clouds.push({ x: r() * SW, y: 26 + r() * 34, s: .8 + r() * .7, v: 2 + r() * 3.5 });
+  } else {
+  var sc = hex(P.star);   // stars
   for (i = 0; i < 120; i++) {
     x = Math.floor(r() * SW); y = Math.floor(r() * gy0 * .58); var b = .3 + r() * .7;
     c.fillStyle = 'rgba(' + sc + ',' + b + ')'; c.fillRect(x, y, 1, 1);
@@ -207,6 +223,7 @@ function buildScene() {
   for (i = 4; i >= 1; i--) { c.fillStyle = 'rgba(' + mc + ',' + (.014 * (5 - i)) + ')'; c.fillRect(mx - i * 4, my - i * 4, 14 + i * 8, 14 + i * 8); }
   c.fillStyle = P.moon; c.fillRect(mx, my, 14, 14);
   c.fillStyle = P.moon2; c.fillRect(mx + 8, my + 7, 4, 3); c.fillRect(mx + 3, my + 3, 3, 3); c.fillRect(mx + 9, my + 2, 2, 2);
+  }
 
   // mountains
   function ridge(base, amp, f1, f2, ph, blk, col, cap, cut) {
@@ -298,6 +315,14 @@ function drawScene(t, dt, animate) {
     }
     sg.globalCompositeOperation = 'source-over';
   }
+  if (P.day) {                                                         // pixel clouds drifting across the sky
+    clouds.forEach(function (cl) {
+      if (animate) { cl.x += cl.v * dt; if (cl.x > SW + 10) cl.x = -50 * cl.s; }
+      var cx = Math.round(cl.x), cy = Math.round(cl.y), s = cl.s;
+      function rc(dx, dy, w, h, col) { sg.fillStyle = col; sg.fillRect(cx + Math.round(dx * s), cy + Math.round(dy * s), Math.round(w * s), Math.round(h * s)); }
+      rc(4, 8, 32, 7, 'rgba(255,255,255,.96)'); rc(9, 4, 13, 6, 'rgba(255,255,255,.96)'); rc(18, 1, 15, 9, 'rgba(255,255,255,.96)'); rc(4, 14, 32, 2, 'rgba(176,200,228,.9)');
+    });
+  }
   var sc = hex(P.star);
   for (i = 0; i < twinkle.length; i++) { p = twinkle[i]; var a = .15 + .85 * Math.abs(Math.sin(t * p.f + p.ph)); sg.fillStyle = 'rgba(' + sc + ',' + a + ')'; sg.fillRect(p.x, p.y, 1, 1); if (a > .85) { sg.fillRect(p.x - 1, p.y, 3, 1); sg.fillRect(p.x, p.y - 1, 1, 3); } }
 
@@ -305,7 +330,7 @@ function drawScene(t, dt, animate) {
     smokeT -= dt; if (smokeT <= 0) { smokeT = .35; smoke.push({ x: Lc.chimX + R(-1, 1), y: Lc.chimY, age: 0, life: R(3.5, 5) }); }
     for (i = smoke.length - 1; i >= 0; i--) { p = smoke[i]; p.age += dt; p.y -= 9 * dt; p.x += (wind + Math.sin(p.age * 1.7 + p.x) * 3) * dt; if (p.age > p.life) smoke.splice(i, 1); }
   }
-  for (i = 0; i < smoke.length; i++) { p = smoke[i]; var su = p.age / p.life, ss = 2 + Math.floor(su * 4); sg.fillStyle = 'rgba(' + P.smoke + ',' + (1 - su) * .4 + ')'; sg.fillRect(Math.round(p.x), Math.round(p.y), ss, ss); }
+  for (i = 0; i < smoke.length; i++) { p = smoke[i]; var su = p.age / p.life, ss = 2 + Math.floor(su * 4); sg.fillStyle = 'rgba(' + P.smoke + ',' + (1 - su) * (P.day ? .55 : .4) + ')'; sg.fillRect(Math.round(p.x), Math.round(p.y), ss, ss); }
 
   // lit windows
   var fl = .85 + .15 * Math.sin(t * 7) + (animate ? Math.random() * .06 : 0);
@@ -348,9 +373,10 @@ function drawScene(t, dt, animate) {
   // warm light over everything near the fire, windows and torch
   sg.globalCompositeOperation = 'lighter';
   var ff = .8 + .2 * Math.sin(t * 11) * Math.sin(t * 6.1) + (animate ? (Math.random() - .5) * .08 : 0);
-  glow(fx, fy - 10, 78, '255,140,50', .26 * ff); glow(fx, fy - 8, 26, '255,190,90', .3 * ff);
-  Lc.win.forEach(function (w) { glow(w.x + 4, w.y + 4, 24, '255,170,70', .16 * fl); });
-  glow(tp.tx, tp.ty, 34, '255,170,70', .2 * ff);
+  var dk = P.day ? .3 : 1;                                             // in daylight the fire and windows only glow a little
+  glow(fx, fy - 10, 78, '255,140,50', .26 * ff * dk); glow(fx, fy - 8, 26, '255,190,90', .3 * ff * dk);
+  Lc.win.forEach(function (w) { glow(w.x + 4, w.y + 4, 24, '255,170,70', .16 * fl * dk); });
+  glow(tp.tx, tp.ty, 34, '255,170,70', .2 * ff * dk);
   sg.globalCompositeOperation = 'source-over';
   sg.drawImage(fk, 0, 0);
 }

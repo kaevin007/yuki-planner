@@ -3,7 +3,7 @@
 A Minecraft-themed planner. Month / week / day calendar, to-do list, repeating tasks, priorities, deadlines,
 an XP and level system, an activity heatmap and **33 achievements** in the style of Minecraft advancements.
 Everybody signs up with their own account (email + code, or Google) and their tasks sync to every device.
-Three color moods (orange, blue, black), an animated night-camp background, snow and rain.
+Four color moods (orange, blue, black and white), an animated camp background (night for the dark themes, a bright snowy morning for white), snow and rain.
 
 ## Run it on your computer
 ```
@@ -105,8 +105,9 @@ email code, forgot-password and Google flows work, and what is not built yet.
   pops up when you earn one, with a short chime (switch it off in the tab). Progress bars show how close you are.
 * **XP and levels** for every finished task. **Late tasks give XP but not activity:** a task completed after its
   deadline adds XP, yet does not light up the heatmap, extend your streak or count toward "tasks in one day".
-* **Themes** (swatches in the top bar, or `C`): orange, blue (deep navy), black (flat and professional).
-* **Scene** (`B`): a pixel night camp behind the app. **Peek** (`V`) hides the app so you can watch it. Drop your own looping
+* **Themes** (swatches in the top bar, or `C`): orange, blue (deep navy), black (flat and professional) and **white (Daylight)**:
+  ink on frosted glass over a bright snowy morning, with its own sun, clouds and colors for snow and rain.
+* **Scene** (`B`): a pixel camp behind the app (night, or morning in the white theme). **Peek** (`V`) hides the app so you can watch it. Drop your own looping
   video at `public/bg/cozy.mp4` to replace it. **Snow / Rain** are drawn above everything.
 * Task names are limited to 80 characters and notes to 500 (change `LIM` in `public/app.js`).
 

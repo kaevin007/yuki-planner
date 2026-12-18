@@ -10,6 +10,7 @@
   --top:#1a120c;--scrim:rgba(4,2,1,.68);--bgglow:rgba(255,154,60,.16);
   --line-rgb:255,154,60;
   --gk:1;   /* glow strength */
+  --wash:0,0,0;--vigk:.4;   /* the layer over the background scene: black by default, white in Daylight */
   --dim:.4; /* how much black sits on top of the background scene */
   --lk:1;   /* grid line strength */
   --bw3:3px;--bw2:2px;--ring:3px;   /* bevel sizes */
@@ -38,6 +39,19 @@
   --bw3:1px;--bw2:1px;--ring:0px;
   --r:6px;--rc:10px;--r2:2px;
   --f1:"Inter",system-ui,sans-serif;
+}
+
+/* Daylight: the white counterpart of Carbon. Flat, rounded, ink on frosted paper over a bright snowy morning. */
+:root[data-theme="daylight"]{
+  --bg:#e8edf3;--panel:#ffffff;--cell:#f2f5f9;--cell-hi:#e4eaf2;--edge-lt:#d2dae5;--edge-dk:#d2dae5;
+  --text:#141a22;--muted:#5d6b7c;--glow:#141a22;--glow2:#000000;--glow-rgb:20,26,34;--on-glow:#ffffff;
+  --p0:#1f9d57;--p1:#c98a00;--p2:#d6423f;--bad:#c9302c;--bad-rgb:201,48,44;
+  --xp:#1f9d57;--xp-bg:#dde7e1;--heat:#1f9d57;--heat4:#0d6b38;
+  --top:#f6f8fb;--scrim:rgba(18,24,34,.45);--bgglow:rgba(90,140,200,.16);
+  --line-rgb:20,30,50;--gk:.35;--lk:.5;--dim:.18;--wash:238,243,250;--vigk:.2;--hs:none;
+  --bw3:1px;--bw2:1px;--ring:0px;--r:6px;--rc:10px;--r2:2px;
+  --f1:"Inter",system-ui,sans-serif;
+  color-scheme:light;
 }
 
 /* derived tokens (do not edit per theme) */
@@ -72,7 +86,7 @@ body.booting #login,body.booting #app{visibility:hidden}
 #scene canvas{image-rendering:pixelated}
 #scene video{object-fit:cover}
 #scene::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 35%,rgba(0,0,0,.4) 100%),rgba(0,0,0,var(--dim))}
+  background:radial-gradient(ellipse at 50% 50%,rgba(var(--wash),0) 35%,rgba(var(--wash),var(--vigk)) 100%),rgba(var(--wash),var(--dim))}
 body.scene-on .card{background:color-mix(in srgb,var(--panel) 66%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 body.scene-on .day:not(.sel):not(:hover){background:color-mix(in srgb,var(--cell) 58%,transparent)}
 body.scene-on .row,body.scene-on .stat{background:color-mix(in srgb,var(--cell) 72%,transparent)}
@@ -109,6 +123,7 @@ main{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,
 .sw[data-t="ember"]{--sa:#ff9a3c;--sb:#261a11}
 .sw[data-t="midnight"]{--sa:#4b86f0;--sb:#0b1429}
 .sw[data-t="carbon"]{--sa:#f0f0f2;--sb:#1b1b1e}
+.sw[data-t="daylight"]{--sa:#c3cfdd;--sb:#fbfcfe}
 
 /* buttons, fields */
 .btn{font-family:var(--f2);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text);background:var(--cell);border:0;padding:9px 13px;cursor:pointer;border-radius:var(--r);
@@ -412,6 +427,26 @@ label{position:relative;display:grid;gap:6px;font-family:var(--f2);font-size:10.
   .themes{gap:5px;margin-right:2px}.sw{width:22px;height:22px}.wx{gap:4px;margin-right:2px}.sync{font-size:10px;margin-right:0}
   .card{padding:12px}.tabs button{padding:8px 10px}
 }
+/* Daylight touches: the few places that were drawn for a dark page */
+:root[data-theme="daylight"] .chip{background:color-mix(in srgb,var(--text) 8%,transparent)}
+:root[data-theme="daylight"] .blk{box-shadow:inset 4px 0 0 var(--pc),0 1px 3px rgba(20,30,50,.14)}
+:root[data-theme="daylight"] .blk.ghostb{box-shadow:inset 4px 0 0 var(--pc),0 0 0 2px var(--pc),0 8px 22px rgba(20,30,50,.22)}
+:root[data-theme="daylight"] .blk:hover .rz.b::after{background:rgba(20,30,50,.35)}
+:root[data-theme="daylight"] .chk{background:#fff;box-shadow:inset 0 0 0 1.5px #aab5c4}
+:root[data-theme="daylight"] .chk:hover{box-shadow:inset 0 0 0 1.5px var(--glow)}
+:root[data-theme="daylight"] .chk.on{background:var(--glow);box-shadow:none}
+:root[data-theme="daylight"] .dot.on{border-color:var(--glow);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--glow)}
+:root[data-theme="daylight"] .xpb{box-shadow:inset 0 0 0 1px var(--edge-lt)}
+:root[data-theme="daylight"] .xpb::after{background:repeating-linear-gradient(90deg,transparent 0 11px,rgba(255,255,255,.75) 11px 13px)}
+:root[data-theme="daylight"] .hc{box-shadow:inset 0 0 0 1px rgba(20,30,50,.06)}
+:root[data-theme="daylight"] .lvl{text-shadow:none}
+:root[data-theme="daylight"] .an.ok{background:#fff3cc;box-shadow:inset 0 0 0 1px #e6c25c,0 1px 3px rgba(20,30,50,.12)}
+:root[data-theme="daylight"] .an.k-challenge.ok{background:#f0e4ff;box-shadow:inset 0 0 0 1px #c9a3f5,0 1px 3px rgba(20,30,50,.12)}
+:root[data-theme="daylight"] .an.lk .ic{filter:grayscale(1);opacity:.38}
+:root[data-theme="daylight"] .an .ap{background:#e3e9f0}
+:root[data-theme="daylight"] .gbtn{box-shadow:inset 0 0 0 1px var(--edge-lt)}
+:root[data-theme="daylight"] .sw{box-shadow:inset 0 0 0 1px rgba(20,30,50,.22)}
+:root[data-theme="daylight"] .brand,:root[data-theme="daylight"] .login h1{letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
